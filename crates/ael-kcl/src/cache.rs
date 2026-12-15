@@ -334,6 +334,8 @@ mod native {
         changes: Vec<CachedChange<'a>>,
         packs: Cow<'a, BTreeSet<PackId>>,
         ignore: Cow<'a, [String]>,
+        #[serde(default)]
+        track_assets: Cow<'a, [String]>,
     }
 
     #[derive(Serialize, Deserialize)]
@@ -384,6 +386,7 @@ mod native {
                 .collect(),
             packs: wire.packs.into_owned(),
             ignore: wire.ignore.into_owned(),
+            track_assets: wire.track_assets.into_owned(),
         })
     }
 
@@ -400,6 +403,7 @@ mod native {
                 .collect::<Vec<_>>(),
             packs: Cow::Borrowed(&workspace.packs),
             ignore: Cow::Borrowed(&workspace.ignore),
+            track_assets: Cow::Borrowed(&workspace.track_assets),
         };
         let payload = serde_json::to_vec(&wire)?;
         let digest = entry_digest(key, &payload);
