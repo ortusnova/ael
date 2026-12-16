@@ -4,7 +4,7 @@ This long-lived distro-style branch maintains a small, linear stack of Ortus Nov
 
 ## Current Base
 
-- **Upstream base:** `0xff-ai/ael@54462cd` (`v0.3.0-rc.2` + `v0.3.0-rc.3` prep commits `#127`, `#100`)
+- **Upstream base:** `0xff-ai/ael@0ee0624` (`v0.3.0`)
 
 ## Stacked Patchset (in commit order)
 
@@ -18,16 +18,21 @@ This long-lived distro-style branch maintains a small, linear stack of Ortus Nov
 
 *Tracked upstream RFC (not yet patched):* [0xff-ai/ael#126](https://github.com/0xff-ai/ael/issues/126) (unmodeled external imports & manifest dependency cross-checking).
 
-## Rebasing Onto Newer Upstream Commits
+## Rebasing Onto Newer Upstream Releases
+
+Automated daily rebasing runs via `.github/workflows/upstream-rebase.yml` (targeting the latest stable `0xff-ai/ael` `vX.Y.Z` tag and cutting `ortusnova-<tag>.1` automatically when tests pass, or filing/updating an `upstream-rebase-needed` issue on conflict/failure).
+
+Manual rebase:
 
 ```bash
-git fetch upstream
+git fetch upstream --tags
 git checkout main && git merge --ff-only upstream/main && git push origin main
 git checkout ortusnova
-git rebase main
+git rebase --onto vX.Y.Z <prev-upstream-base> ortusnova
 mise run schema
 mise run ci -- --no-e2e
 git push --force-with-lease origin ortusnova
+git tag ortusnova-vX.Y.Z.1 && git push origin ortusnova-vX.Y.Z.1
 ```
 
-When an upstream PR lands, drop its commit(s) during `git rebase -i main` and remove its row from the table above.
+When an upstream PR lands, drop its commit(s) during `git rebase -i` and remove its row from the table above.
