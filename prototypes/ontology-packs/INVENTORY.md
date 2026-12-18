@@ -1,6 +1,6 @@
 # Architectural Pattern Pack Inventory
 
-A researched catalog of **25 composable architectural packs** organized across **5 orthogonal axes**, all expressed in user-space KCL on top of the same 5 opinion-free kernel primitives (`Term`/`Archetype`, `Subject`/`Relation`, `Rule`, `Pipeline`, `Realization`).
+A researched catalog of **25 composable architectural packs** organized across **5 orthogonal axes**, all expressed in user-space KCL as a **100% additive Path 1 meta-layer directly atop AEL `0.3.0`** (`onto.Term`/`Archetype`, `onto.Play`/`Datum`/`Unit`/`Signal`, `onto.Rule`, `onto.Pipeline`/`BindPipeline`, `onto.Realization`).
 
 Real systems rarely use just one style — they **compose** packs from different axes (for example: `layered_core` + `data_triad` + `di_boundaries` + `transactional_outbox`, or `modular_monolith` + `hexagonal` + `ddd_tactical` + `idempotent_inbox`, or `vertical_slice` + `cqrs` + `transactional_outbox`).
 

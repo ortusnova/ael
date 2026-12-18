@@ -14,6 +14,7 @@ import onto
 invisible_core = onto.Archetype("invisible_core") {
     pack = "structure.layered_core"
     term_kind = "container"
+    applies_to_ael = ["component"]
     title = "Invisible Core Library"
     statement = "Installable package owning all canonical domain data, business logic services, and persistence mappers with zero UI/transport coupling."
     avoid = ["shared_utils", "common_helpers", "backend_misc"]
@@ -22,6 +23,7 @@ invisible_core = onto.Archetype("invisible_core") {
 thin_frontend = onto.Archetype("thin_frontend") {
     pack = "structure.layered_core"
     term_kind = "container"
+    applies_to_ael = ["component"]
     title = "Thin Plumbing Frontend"
     statement = "Executable surface (Web, CLI, Desktop, MCP) that only adapts edge I/O <-> Core data classes and delegates to DI-injected Core services."
     avoid = ["app_service", "fat_client", "standalone_backend"]

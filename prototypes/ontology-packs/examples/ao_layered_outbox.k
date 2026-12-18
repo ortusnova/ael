@@ -1,171 +1,308 @@
-"""Example 1: Invisible Core + Thin Frontends + Data Triad + DI + Transactional Outbox.
+"""Example 1 (Path 1 — Additive Meta-Layer Atop Real AEL 0.3.0):
+Invisible Core + Thin Frontends + Data Triad + DI + Transactional Outbox on `ao`.
 
-Demonstrates composing FOUR independent Style Packs cleanly on a concrete slice of
-`agentic-orchestration`:
-  1. `packs.structure.layered_core`    (Invisible Core Library + Web/CLI Thin Frontends)
-  2. `packs.data.data_triad`           (DataClass / WireFormat / DiskFormat + DataMapper + AppendOnly)
-  3. `packs.wiring.di_boundaries`      (Injectable Services & DataMappers + CompositionRoot)
-  4. `packs.flow.transactional_outbox` (Atomic Story+Approval+Outbox commit + Async Relay -> Hatchet)
+Shows how existing AEL 0.3.0 entities (`ael.Component`, `ael.Interface`, `ael.State`,
+`ael.Invariant`, `ael.Decision`, `ael.Flow`, `security.Label`, `impl.Bind`) stay 100% intact,
+while the additive ontology layer (`onto.Play`, `onto.Datum`, `onto.Unit`, `onto.Signal`,
+`onto.BindPipeline`, `onto.Realization`) layers vocabulary, domain relationships, DRY rules,
+DI boundaries, and outbox verification right on top — with ZERO duplication!
 """
+import ael
+import ael.ref
+import ael.impl
+import packs.security as security
 import onto
-import packs.structure.layered_core as lc
-import packs.data.data_triad as triad
-import packs.wiring.di_boundaries as di
-import packs.flow.transactional_outbox as outbox
+import arch_packs.structure.layered_core as lc
+import arch_packs.data.data_triad as triad
+import arch_packs.wiring.di_boundaries as di
+import arch_packs.flow.transactional_outbox as outbox
 
-# --- 1. Containers (Invisible Core + Two Thin Frontends) ---
+# ============================================================================
+# 1. Existing AEL 0.3.0 Core Spec (100% Unchanged!)
+# ============================================================================
 
-core_lib = onto.Subject("core_lib") {
-    term_kind = "container"
-    title = "AO Core Library"
-    statement = "Single source of truth for canonical domain data, approval/dispatch services, data mappers, and outbox writers."
-    plays = [onto.arch_ref("invisible_core")]
-    patterns = [onto.pat_ref("layered_core"), onto.pat_ref("di_boundaries")]
+ael.Invariant("rbac_approvals_authoritative") {
+    category = "security"
+    title = "RBAC Approvals & Append-Only Audit Are Authoritative"
+    statement = "Only authenticated approvers may approve stories, persisted in an append-only Postgres audit log."
+    scope = [ref.component("ao_core"), ref.component("api_http")]
 }
 
-web_server = onto.Subject("web_server") {
-    term_kind = "container"
-    title = "Control-Plane Web & API Server"
-    statement = "Thin HTTP/JSON + Svelte frontend plumbing atop core_lib."
-    plays = [onto.arch_ref("thin_frontend")]
-    relates = [onto.Relation { verb = "wraps", target = onto.subj_ref("core_lib") }]
-}
-
-cli_app = onto.Subject("cli_app") {
-    term_kind = "container"
-    title = "Operator CLI (ao)"
-    statement = "Thin terminal flag/stdout plumbing atop core_lib."
-    plays = [onto.arch_ref("thin_frontend")]
-    relates = [onto.Relation { verb = "wraps", target = onto.subj_ref("core_lib") }]
-}
-
-# --- 2. Project-Specific Domain Data & Relationships ---
-
-epic = onto.Subject("epic") {
-    term_kind = "data"
-    title = "Epic"
-    statement = "Top-level goal grouping a DAG of Stories delivered across one or more repositories."
-    avoid = ["project_plan", "initiative"]
-    in_container = onto.subj_ref("core_lib")
-    plays = [onto.arch_ref("domain_datum")]
-    patterns = [onto.pat_ref("canonical_triad")]
-}
-
-story = onto.Subject("story") {
-    term_kind = "data"
-    title = "Story"
-    statement = "Reviewable unit of engineering work within an Epic dispatched to a worker."
-    avoid = ["ticket", "task", "issue"]
-    in_container = onto.subj_ref("core_lib")
-    plays = [onto.arch_ref("domain_datum")]
-    patterns = [onto.pat_ref("canonical_triad")]
-    relates = [
-        onto.Relation { verb = "belongs_to", target = onto.subj_ref("epic"), cardinality = "1" }
-        onto.Relation { verb = "has_many", target = onto.subj_ref("approval_record"), cardinality = "0..*" }
-    ]
-}
-
-approval_record = onto.Subject("approval_record") {
-    term_kind = "data"
-    title = "Approval Record"
-    statement = "Immutable RBAC-authenticated human decision approving or rejecting a Story or HITL gate."
-    avoid = ["signoff", "decision_row"]
-    in_container = onto.subj_ref("core_lib")
-    plays = [onto.arch_ref("domain_datum")]
-    patterns = [onto.pat_ref("canonical_triad")]
-    traits = [onto.trait_ref("append_only")]
-    relates = [
-        onto.Relation { verb = "decided_by", target = onto.subj_ref("principal"), cardinality = "1" }
-        onto.Relation { verb = "approves", target = onto.subj_ref("story"), cardinality = "0..1" }
-    ]
-    overrides = {
-        has_disk_format = { table = "approval_audit" }
+ael.Decision("invisible_core_shared_by_frontends") {
+    title = "Invisible Core Library Shared by Web and CLI Frontends"
+    statement = "All approval validation, state transitions, and persistence live once in ao_core; web and CLI frontends are pure plumbing."
+    rationale = "Prevents agents from duplicating domain validation or DB queries across HTTP routes and CLI commands."
+    governs = [ref.component("ao_core"), ref.component("api_http"), ref.component("ao_cli")]
+    rejected_alternatives = {
+        fat_controllers = "Putting SQL or RBAC logic inside HTTP handlers forces CLI and workers to reimplement the same rules."
     }
 }
 
-principal = onto.Subject("principal") {
-    term_kind = "data"
-    title = "Principal"
-    statement = "Authenticated human or service identity carrying RBAC roles and MFA claims (not persisted in DB)."
-    avoid = ["user_account", "caller_bag"]
-    in_container = onto.subj_ref("core_lib")
-    plays = [onto.arch_ref("domain_datum")]
-    # Composable traits: Memory + Wire only (NO DiskFormat / SQL table!)
-    traits = [onto.trait_ref("has_data_class"), onto.trait_ref("has_wire_format")]
+ael.Interface("control_api") {
+    mechanism = "api"
+    title = "Control-Plane HTTP & SSE API"
+    statement = "Authenticated wire boundary for operator web and CLI clients."
 }
 
-# --- 3. DI-Injectable Repositories & Business Logic Services (Single Owner in Core) ---
-
-story_repo = onto.Subject("story_repository") {
-    term_kind = "behavior"
-    title = "Story Data Mapper Repository"
-    statement = "Bridges Story DataClass <-> Postgres/SQLite stories table."
-    in_container = onto.subj_ref("core_lib")
-    plays = [onto.arch_ref("data_mapper")]
-    traits = [onto.trait_ref("injectable")]
-    relates = [onto.Relation { verb = "maps", target = onto.subj_ref("story") }]
+ael.Component("hatchet") {
+    external = True
+    title = "Hatchet Orchestrator"
+    statement = "External durable workflow broker receiving relayed domain events."
 }
 
-approval_repo = onto.Subject("approval_repository") {
-    term_kind = "behavior"
-    title = "Approval Record Data Mapper Repository"
-    statement = "Append-only mapper writing immutable ApprovalRecord rows into approval_audit."
-    in_container = onto.subj_ref("core_lib")
-    plays = [onto.arch_ref("data_mapper")]
-    traits = [onto.trait_ref("injectable")]
-    relates = [onto.Relation { verb = "maps", target = onto.subj_ref("approval_record") }]
+# Core containers stay ordinary `ael.Component`s!
+ael.Component("ao_core") {
+    runtime = "go_library"
+    title = "AO Invisible Core Library"
+    statement = "Owns canonical domain data, RBAC approval services, persistence mappers, and outbox writers."
+    preserves = [ref.invariant("rbac_approvals_authoritative")]
 }
 
-story_approval_service = onto.Subject("story_approval_service") {
-    term_kind = "behavior"
-    title = "Story Approval Service"
-    statement = "Single owner of RBAC/MFA approval validation, Story transition, audit append, and outbox enqueue."
-    in_container = onto.subj_ref("core_lib")
-    plays = [onto.arch_ref("core_service")]
-    traits = [onto.trait_ref("injectable")]
-    patterns = [onto.pat_ref("transactional_outbox")]
-    relates = [
-        onto.Relation { verb = "injects", target = onto.subj_ref("story_repository") }
-        onto.Relation { verb = "injects", target = onto.subj_ref("approval_repository") }
-        onto.Relation { verb = "emits", target = onto.subj_ref("story_approved_event") }
+ael.Component("api_domain") {
+    parent = ref.component("ao_core")
+    visibility = "public"
+    title = "Canonical Domain Data Classes"
+    statement = "Pure Go runtime domain structs and invariant validation with zero SQL or HTTP imports."
+}
+
+ael.Component("api_store") {
+    parent = ref.component("ao_core")
+    visibility = "internal"
+    title = "Postgres/SQLite Data Mappers & Outbox Store"
+    statement = "Owns SQL migrations, Data Mapper repositories, UnitOfWork transactions, and OutboxWriter."
+    uses = [ref.component("api_domain")]
+}
+
+ael.Component("api_http") {
+    runtime = "go_binary"
+    title = "Control-Plane Web & HTTP Frontend"
+    statement = "Thin HTTP/JSON + Svelte plumbing translating wire DTOs <-> api_domain and calling DI-injected core services."
+    implements = [ref.interface("control_api")]
+    uses = [ref.component("ao_core")]
+}
+
+ael.Component("ao_cli") {
+    runtime = "go_cli"
+    title = "Operator CLI Frontend (ao)"
+    statement = "Thin terminal flag/stdout plumbing calling DI-injected core services or control_api."
+    uses = [ref.component("ao_core")]
+}
+
+ael.Component("outbox_worker") {
+    runtime = "go_binary"
+    title = "Outbox Relay Worker"
+    statement = "Polls unpublished outbox rows and relays them idempotently to Hatchet."
+    uses = [ref.component("ao_core"), ref.component("hatchet")]
+}
+
+ael.State(ref.component("api_store"), "work_and_approval_ledger") {
+    form = "store"
+    persistence = "replicated"
+    access = "owner_only"
+    concurrency = "mvcc"
+    title = "Workstreams, Stories & Approval Audit Ledger"
+    statement = "Authoritative CNPG Postgres store for stories, append-only approval_audit, and outbox_events."
+    preserves = [ref.invariant("rbac_approvals_authoritative")]
+}
+
+ael.Flow("story_approval_outbox") {
+    mode = "pipeline"
+    title = "Story Approval Atomic Commit & Outbox Relay"
+    statement = "Validates RBAC approval, writes Story + ApprovalRecord + OutboxEvent in one transaction, and relays to Hatchet."
+    trigger = "POST /api/stories/:id/decision or `ao approve`"
+    steps = [
+        ael.Step(ref.component("api_http")) { action = "Decode JSON DTO into domain input and delegate to StoryApprovalService." }
+        ael.Step(ref.component("api_store")) { action = "Commit Story update, append ApprovalRecord, and enqueue OutboxEvent atomically." }
+        ael.Step(ref.component("outbox_worker")) { action = "Relay committed OutboxEvent to Hatchet with idempotency key." }
+    ]
+    preserves = [ref.invariant("rbac_approvals_authoritative")]
+}
+
+# Existing AEL security pack & verifier bindings work right alongside onto!
+security.Label(ref.component("api_store")) { privilege = "privileged" }
+security.Label(ref.interface("control_api")) { integrity = "untrusted" }
+impl.Bind(ref.invariant("rbac_approvals_authoritative")) {
+    unverified = [
+        impl.Gap { reason = "Standalone prototype example; bind real Go test symbols via verified_by in repo." }
     ]
 }
 
-story_approved_event = onto.Subject("story_approved_event") {
-    term_kind = "signal"
+# ============================================================================
+# 2. Path 1 Additive Layer: Attach Archetypes & Patterns to Existing AEL Entities!
+#    (Zero duplicate container declarations; replaces ~50 hand-written Forbids!)
+# ============================================================================
+
+onto.Play(ref.component("ao_core")) {
+    roles = [onto.arch_ref("invisible_core")]
+    patterns = [onto.pat_ref("layered_core"), onto.pat_ref("di_boundaries")]
+}
+
+onto.Play(ref.component("api_domain")) {
+    roles = [onto.arch_ref("data_class")]
+}
+
+onto.Play(ref.component("api_store")) {
+    roles = [onto.arch_ref("disk_format"), onto.arch_ref("data_mapper"), onto.arch_ref("outbox_writer")]
+    traits = [onto.trait_ref("injectable")]
+}
+
+onto.Play(ref.component("api_http")) {
+    roles = [onto.arch_ref("thin_frontend"), onto.arch_ref("wire_format")]
+    relates = [onto.Relation { verb = "wraps", target = ref.component("ao_core") }]
+}
+
+onto.Play(ref.component("ao_cli")) {
+    roles = [onto.arch_ref("thin_frontend")]
+    relates = [onto.Relation { verb = "wraps", target = ref.component("ao_core") }]
+}
+
+onto.Play(ref.component("outbox_worker")) {
+    roles = [onto.arch_ref("outbox_relay")]
+}
+
+onto.Play(ref.component("hatchet")) {
+    roles = [onto.arch_ref("event_broker")]
+}
+
+# Bind the concrete core `ael.Flow` to the reusable `transactional_outbox_flow` Pipeline!
+onto.BindPipeline(ref.flow("story_approval_outbox")) {
+    follows = onto.pipe_ref("transactional_outbox_flow")
+    bindings = {
+        producer = onto.unit_ref("story_approval_service")
+        writer = ref.component("api_store")
+        relay = ref.component("outbox_worker")
+        broker = ref.component("hatchet")
+    }
+    preserves = [ref.invariant("rbac_approvals_authoritative")]
+    verified_by = [
+        impl.symbol("TestApproveStory_RollsBackOutboxOnRepoError", purpose = "Proves failed domain write commits zero outbox rows."),
+    ]
+}
+
+# ============================================================================
+# 3. Fine-Grained Domain Ontology (Things AEL 0.3.0 Core Intentionally Omits)
+# ============================================================================
+
+# --- Domain Data & Relationships ---
+
+onto.Datum("epic") {
+    title = "Epic"
+    statement = "Top-level goal grouping a DAG of Stories delivered across one or more repositories."
+    avoid = ["project_plan", "initiative"]
+    owner = ref.component("api_domain")
+    state = ref.component("api_store").state("work_and_approval_ledger")
+    roles = [onto.arch_ref("domain_datum")]
+    patterns = [onto.pat_ref("canonical_triad")]
+}
+
+onto.Datum("story") {
+    title = "Story"
+    statement = "Reviewable unit of engineering work within an Epic dispatched to a worker."
+    avoid = ["ticket", "task", "issue"]
+    owner = ref.component("api_domain")
+    state = ref.component("api_store").state("work_and_approval_ledger")
+    roles = [onto.arch_ref("domain_datum")]
+    patterns = [onto.pat_ref("canonical_triad")]
+    relates = [
+        onto.Relation { verb = "belongs_to", target = onto.datum_ref("epic"), cardinality = "1" }
+        onto.Relation { verb = "has_many", target = onto.datum_ref("approval_record"), cardinality = "0..*" }
+    ]
+}
+
+onto.Datum("approval_record") {
+    title = "Approval Record"
+    statement = "Immutable RBAC-authenticated human decision approving or rejecting a Story or HITL gate."
+    avoid = ["signoff", "decision_row"]
+    owner = ref.component("api_domain")
+    state = ref.component("api_store").state("work_and_approval_ledger")
+    roles = [onto.arch_ref("domain_datum")]
+    patterns = [onto.pat_ref("canonical_triad")]
+    traits = [onto.trait_ref("append_only")]
+    relates = [
+        onto.Relation { verb = "decided_by", target = onto.datum_ref("principal"), cardinality = "1" }
+        onto.Relation { verb = "approves", target = onto.datum_ref("story"), cardinality = "0..1" }
+    ]
+    overrides = { has_disk_format = { table = "approval_audit" } }
+}
+
+onto.Datum("principal") {
+    title = "Principal"
+    statement = "Authenticated human or service identity carrying RBAC roles and MFA claims (no DB table)."
+    avoid = ["user_account", "caller_bag"]
+    owner = ref.component("api_domain")
+    roles = [onto.arch_ref("domain_datum")]
+    traits = [onto.trait_ref("has_data_class"), onto.trait_ref("has_wire_format")]
+}
+
+# --- Single-Responsibility Behavioral Units (Core Services, Mappers, Thin Controllers) ---
+
+onto.Unit("story_repository") {
+    title = "Story Data Mapper Repository"
+    statement = "Bridges Story DataClass <-> Postgres/SQLite stories table."
+    in_component = ref.component("api_store")
+    roles = [onto.arch_ref("data_mapper")]
+    traits = [onto.trait_ref("injectable")]
+    relates = [onto.Relation { verb = "maps", target = onto.datum_ref("story") }]
+}
+
+onto.Unit("approval_repository") {
+    title = "Approval Record Data Mapper Repository"
+    statement = "Append-only mapper writing immutable ApprovalRecord rows into approval_audit."
+    in_component = ref.component("api_store")
+    roles = [onto.arch_ref("data_mapper")]
+    traits = [onto.trait_ref("injectable")]
+    relates = [onto.Relation { verb = "maps", target = onto.datum_ref("approval_record") }]
+}
+
+onto.Unit("story_approval_service") {
+    title = "Story Approval Service"
+    statement = "Single owner of RBAC/MFA approval validation, Story transition, audit append, and outbox enqueue."
+    in_component = ref.component("ao_core")
+    roles = [onto.arch_ref("core_service")]
+    traits = [onto.trait_ref("injectable")]
+    patterns = [onto.pat_ref("transactional_outbox")]
+    preserves = [ref.invariant("rbac_approvals_authoritative")]
+    relates = [
+        onto.Relation { verb = "injects", target = onto.unit_ref("story_repository") }
+        onto.Relation { verb = "injects", target = onto.unit_ref("approval_repository") }
+        onto.Relation { verb = "emits", target = onto.signal_ref("story_approved") }
+    ]
+}
+
+onto.Signal("story_approved") {
     title = "Story Approved Event"
-    statement = "Outbox event published after an Approver commits a valid ApprovalRecord."
-    in_container = onto.subj_ref("core_lib")
-    plays = [onto.arch_ref("outbox_event")]
-    relates = [onto.Relation { verb = "carries", target = onto.subj_ref("approval_record") }]
+    statement = "Outbox event emitted when an Approver commits a valid ApprovalRecord."
+    owner = ref.component("ao_core")
+    roles = [onto.arch_ref("outbox_event")]
+    payload = onto.datum_ref("approval_record")
 }
 
-# --- 4. Thin Frontend Entrypoints (Web + CLI BOTH Delegate to the SAME Core Service) ---
-
-approve_story_controller = onto.Subject("approve_story_http") {
-    term_kind = "behavior"
+# Both Web and CLI thin frontends delegate to the EXACT SAME Core Service Unit!
+onto.Unit("approve_story_http") {
     title = "Stories HTTP Approval Controller"
-    statement = "Decodes HTTP JSON DTO, invokes DI-injected StoryApprovalService, and encodes JSON response."
-    in_container = onto.subj_ref("web_server")
-    plays = [onto.arch_ref("frontend_controller")]
-    relates = [onto.Relation { verb = "delegates_to", target = onto.subj_ref("story_approval_service") }]
+    statement = "Decodes HTTP JSON DTO, calls DI-injected StoryApprovalService, and renders JSON response."
+    in_component = ref.component("api_http")
+    roles = [onto.arch_ref("frontend_controller")]
+    relates = [onto.Relation { verb = "delegates_to", target = onto.unit_ref("story_approval_service") }]
+    code = [impl.symbol("StoriesHandler::handleStoryDecision", file = "control-plane/internal/api/http/stories.go")]
 }
 
-approve_story_cli = onto.Subject("approve_story_cli") {
-    term_kind = "behavior"
+onto.Unit("approve_story_cli") {
     title = "ao approve CLI Command"
-    statement = "Parses CLI flags, invokes DI-injected StoryApprovalService, and formats terminal output."
-    in_container = onto.subj_ref("cli_app")
-    plays = [onto.arch_ref("frontend_controller")]
-    relates = [onto.Relation { verb = "delegates_to", target = onto.subj_ref("story_approval_service") }]
+    statement = "Parses CLI flags, calls DI-injected StoryApprovalService, and prints terminal status."
+    in_component = ref.component("ao_cli")
+    roles = [onto.arch_ref("frontend_controller")]
+    relates = [onto.Relation { verb = "delegates_to", target = onto.unit_ref("story_approval_service") }]
 }
 
-# --- 5. Stack-Specific Go Realizations (decoupled from the abstract packs!) ---
+# ============================================================================
+# 4. Template-Driven Go Realizations Refining Core AEL `impl.Bind.owns`
+# ============================================================================
 
-go_data_class = onto.Realization("go_ao_data_class") {
+onto.Realization("go_ao_data_class") {
     stack = "go"
     target_archetype = onto.arch_ref("data_class")
-    in_container = onto.subj_ref("core_lib")
+    in_component = ref.component("api_domain")
     slot = onto.Slot {
         path_template = "control-plane/internal/api/domain/{group:snake}.go"
         symbol_templates = ["{name:pascal}"]
@@ -174,20 +311,20 @@ go_data_class = onto.Realization("go_ao_data_class") {
     }
 }
 
-go_wire_dto = onto.Realization("go_ao_wire_format") {
+onto.Realization("go_ao_wire_format") {
     stack = "go"
     target_archetype = onto.arch_ref("wire_format")
-    in_container = onto.subj_ref("web_server")
+    in_component = ref.component("api_http")
     slot = onto.Slot {
         path_template = "control-plane/internal/api/http/{name:snake_plural}.go"
         symbol_templates = ["{name:pascal}DTO", "To{name:pascal}DTO"]
     }
 }
 
-go_disk_and_mapper = onto.Realization("go_ao_data_mapper") {
+onto.Realization("go_ao_data_mapper") {
     stack = "go"
     target_archetype = onto.arch_ref("data_mapper")
-    in_container = onto.subj_ref("core_lib")
+    in_component = ref.component("api_store")
     slot = onto.Slot {
         path_template = "control-plane/internal/api/store/{group:snake}.go"
         symbol_templates = ["Store::*{name:pascal}*", "{name:pascal}Repository"]

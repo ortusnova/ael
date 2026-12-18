@@ -1,59 +1,74 @@
-# AEL Ontology & Composable Pattern Packs — Prototype Sandbox
+# AEL Ontology & Composable Pattern Packs — Prototype Sandbox (Path 1: Additive Meta-Layer)
 
 > **Scratch prototype only** (branch `scratch/ontology-pattern-packs`). Nothing in `crates/` or `schema/` has been modified.
 
-This sandbox explores a **3-tier, opinion-free architectural vocabulary & pattern framework** built atop `ael.Term` (`0xff-ai/ael#129`) and complementary to `packs.data` (`upstream/feat/data-pack-prototype`).
+This sandbox prototypes a **100% additive, zero-breaking-change architectural vocabulary & pattern meta-layer directly atop AEL `0.3.0`**. Every file in `kernel/`, `packs/`, and `examples/` imports the real `ael`, `ael.ref`, `ael.impl`, and `packs.security` schemas and compiles cleanly under AEL's embedded KCL `v0.13.3` runtime (`./verify-kcl.sh`).
+
+---
+
+## How Path 1 Fits Together with Existing AEL `0.3.0` (Zero Duplication)
+
+Existing AEL `0.3.0` already nails the **concrete instance model** of a repository:
+- **Intent & Reasoning:** `Requirement`, `Constraint`, `Invariant`, `Measure`, `Decision`, `Tradeoff`, `Assumption`
+- **Architecture & Behavior:** `Component`, `Interface`, `State`, `Operation`, `Flow`, `Config`
+- **Bindings, Security & Change Control:** `impl.Bind`, `packs.security`, `change.Change` / `change.Waiver`, `ael.pins`
+
+This prototype adds the missing **vocabulary + type-level pattern/rule layer** on top — **never duplicating** core AEL entities:
+
+| What you want to express | Core AEL `0.3.0` | Additive `onto` Meta-Layer |
+|---|---|---|
+| Containers, interfaces, stores, concrete flows | Keep `ael.Component`, `ael.Interface`, `ael.State`, `ael.Flow` untouched! | Attach roles/traits/patterns via **`onto.Play(ref.component(...))`** (same pattern as `security.Label`) |
+| Canonical glossary & anti-drift (`#129`) | *(Proposed in `#129`)* | **`onto.Term`** with 6-value **`TermKind`** (`concept \| container \| data \| behavior \| contract \| signal`) + scoped `avoid` |
+| Reusable building-block terms | Embryonic (`.ael/ext/*.k` `subtype`) | **`onto.Archetype`** (a reusable `Term` in any human language) + composable **`onto.Trait`** (`implies`, `requires`) |
+| Fine-grained domain model (what AEL core omits) | `packs.data` spike | **`onto.Datum`** (domain data + relationships), **`onto.Unit`** (single-responsibility Service/Mapper/Controller/Handler inside a `Component`), **`onto.Signal`** (event/command/query/message) |
+| Quantified architectural laws (DRY, DI, layering) | Manual per-component `ael.Forbid` | **`onto.Rule`** (`for_each`, `requires`, `allows`/`forbids`, `must_route_through`, `exclusive`, `acyclic`, linked via `per = [ref.decision(...)]`) |
+| Reusable multi-stage info-flow patterns | Concrete `ael.Flow` | **`onto.Pipeline`** (template: Outbox, Inbox, Saga, CQRS, MVU) bound to a concrete `ael.Flow` via **`onto.BindPipeline(ref.flow(...))`** |
+| Template-driven code & AST bindings | Manual `impl.Bind` anchors | **`onto.Realization`** (`Slot` templates refining a `Component`'s `impl.Bind.owns` territory) |
 
 ---
 
 ## Core Design Thesis: The Goldilocks Balance
 
-How do you build a framework that:
-1. Lets **you** express *your* exact architecture (Invisible Core Library, Thin Frontends, DataClass / WireFormat / DiskFormat Triad, ORM → DataMapper, DI CompositionRoot, Transactional Outbox) using *your* names;
-2. Lets **anyone else** express *their* architecture (Hexagonal, Vertical Slice, Active Record, MVU, ECS, Actor Supervision, or non-English vocabularies in Spanish/Japanese/German) without kernel lock-in; and
-3. Is **NOT so abstract/low-level** that newcomers stare at a blank screen wondering what building blocks to even create?
+### Layer 0: `Term` + 6 Core `TermKind` Literal Values (`kernel/term.k`)
 
-### Answer: Layer 0 `Term` + a 6-Value Core `TermKind` + 5 Kernel Primitives + Shipped Style Packs
-
-#### Layer 0: `Term` + 6 Core `TermKind` Literal Values (`kernel/term.k`)
-
-Setting a tiny, universally recognizable 6-value taxonomy for `TermKind` gives people an immediate mental scaffold without imposing *any* architectural religion or English-name lock-in:
+Setting a tiny, universally recognizable 6-value taxonomy for `TermKind` gives people an immediate starting point without imposing *any* architectural religion or English-name lock-in:
 
 | `TermKind` | What it names | Examples across different styles & languages |
 |---|---|---|
 | `"concept"` *(default)* | Pure glossary noun with no forced code shape (100% compatible with `#129` `ael.Term`) | `Workspace`, `Pin`, `Tenant`, `ECSEntity` |
-| `"container"` | Grouping, deployment, or encapsulation boundary | `InvisibleCore`, `ThinFrontend`, `BoundedContext`, `FeatureSlice`, `Plugin`, `NúcleoDominio`, `Supervisor` |
-| `"data"` | Passive data, domain model, state, or format representation | `DomainDatum`, `DataClass`, `WireFormat`, `DiskFormat`, `AggregateRoot`, `ValueObject`, `ReadModel`, `ECSComponent`, `MVUModel` |
-| `"behavior"` | Active logic, single-responsibility unit, service, mapper, adapter, handler, or relay | `CoreService`, `DataMapper`, `Controller`, `Handler`, `ECSSystem`, `Update`, `Filter`, `OutboxRelay`, `Adaptador`, `CompositionRoot` |
-| `"contract"` | Abstract seam, port, channel, extension point, or DI-injectable interface | `DrivingPort`, `DrivenPort`, `UnitOfWork`, `MessageChannel`, `DeadLetterChannel`, `ExtensionPoint`, `PuertoEntrada`, `EventStore` |
-| `"signal"` | Discrete trigger, message, command, query, intent, effect, or domain event | `DomainEvent`, `OutboxEvent`, `Command`, `Query`, `MVUMessage`, `EffectPlan`, `ClaimCheck`, `ActorMessage` |
+| `"container"` | Grouping, deployment, or encapsulation boundary (attaches to `ael.Component`) | `InvisibleCore`, `ThinFrontend`, `BoundedContext`, `FeatureSlice`, `Plugin`, `NúcleoDominio`, `Supervisor` |
+| `"data"` | Passive data, domain model, state, or format representation (`onto.Datum` / `ael.State`) | `DomainDatum`, `DataClass`, `WireFormat`, `DiskFormat`, `AggregateRoot`, `ValueObject`, `ReadModel`, `ECSComponent`, `MVUModel` |
+| `"behavior"` | Active logic, single-responsibility unit, service, mapper, adapter, handler, or relay (`onto.Unit` / `ael.Operation`) | `CoreService`, `DataMapper`, `Controller`, `Handler`, `ECSSystem`, `Update`, `Filter`, `OutboxRelay`, `Adaptador`, `CompositionRoot` |
+| `"contract"` | Abstract seam, port, channel, extension point, or DI-injectable interface (`ael.Interface` / `ael.Component`) | `DrivingPort`, `DrivenPort`, `UnitOfWork`, `MessageChannel`, `DeadLetterChannel`, `ExtensionPoint`, `PuertoEntrada`, `EventStore` |
+| `"signal"` | Discrete trigger, message, command, query, intent, effect, or domain event (`onto.Signal`) | `DomainEvent`, `OutboxEvent`, `Command`, `Query`, `MVUMessage`, `EffectPlan`, `ClaimCheck`, `ActorMessage` |
 
-Every reusable building block (`Archetype`) **is a `Term`**. Every project-specific concept (`Subject` like `Story`, `Pedido`, `PlaceOrderHandler`) **is also a `Term`** that plays one or more `Archetype`s!
+### Tier 1: The Additive Kernel (`kernel/`)
+1. **`kernel/term.k`** — `Term`, `TermKind`, `Archetype`, `Trait`, typed refs (scoped by real `ael.ComponentRef`).
+2. **`kernel/attach.k`** — `Play` (attaches roles/patterns to real `ael.*` entities), `Datum`, `Unit`, `Signal`, `Relation` (links any `ael.Ref` or `OntoRef`), `Pattern`.
+3. **`kernel/rules.k`** — `Rule` (`for_each`, `requires`, `allows`/`forbids`, `must_route_through`, `exclusive`, `acyclic`, `per = [ref.decision(...)]`) backed by **7 universal code predicates** (`exists`, `imports`, `naming`, `annotations`, `implements`/`accepts`, `constructs`, `calls`).
+4. **`kernel/pipeline.k`** — `Pipeline` templates + `BindPipeline(ref.flow(...))` binding concrete `ael.Flow`s + `impl.symbol` verifiers.
+5. **`kernel/realization.k`** — `Realization` (`Slot` templates refining a real `ael.ComponentRef`'s code territory).
 
-#### Tier 1: The 5 Kernel Primitives (`kernel/`)
-1. `Term` / `Archetype` / `Trait` (`kernel/term.k`) — Canonical vocabulary + `avoid` synonyms + composable markers (`implies`, `requires`).
-2. `Subject` / `Relation` / `Pattern` (`kernel/graph.k`) — Project-specific graph + named pattern bundles.
-3. `Rule` (`kernel/rules.k`) — Quantified architectural laws (`for_each`, `requires`, `allows`, `forbids`, `must_route_through`, `exclusive`, `acyclic`) backed by **7 universal code predicates** (`exists`, `imports`, `constructs`, `implements`/`accepts`, `calls`, `annotations`, `naming`).
-4. `Pipeline` (`kernel/pipeline.k`) — Multi-stage information-flow choreographies with boundary scopes (`same_transaction`, `async_handoff`, `pure_in_memory`), forbidden shortcuts, and verifier requirements.
-5. `Realization` (`kernel/realization.k`) — Stack-specific code bindings (Go, Python, Rust, TypeScript, Java, C#) mapping abstract archetypes to paths, symbols, annotations/tags, and non-AST assets.
+### Tier 2: 25 Composable Style Packs (`packs/`, package `arch_packs`)
+See [`INVENTORY.md`](./INVENTORY.md) for the complete catalog across 5 orthogonal axes:
+- `packs/structure/` (7): `layered_core`, `hexagonal`, `clean_onion`, `vertical_slice`, `functional_core`, `modular_monolith`, `microkernel`
+- `packs/data/` (5): `data_triad`, `ddd_tactical`, `active_record`, `cqrs`, `event_sourcing`
+- `packs/wiring/` (1): `di_boundaries`
+- `packs/flow/` (7): `transactional_outbox`, `idempotent_inbox`, `saga`, `pipes_and_filters`, `eip_messaging`, `anti_corruption_layer`, `strangler_fig`
+- `packs/client_runtime/` (5): `mvu_udf`, `mvvm`, `bff`, `ecs`, `actor_supervision`
 
-#### Tier 2: 25 Composable Style Packs (`packs/`)
-See [`INVENTORY.md`](./INVENTORY.md) for the full catalog across 5 axes:
-- `packs/structure/` (7 packs): `layered_core`, `hexagonal`, `clean_onion`, `vertical_slice`, `functional_core`, `modular_monolith`, `microkernel`
-- `packs/data/` (5 packs): `data_triad`, `ddd_tactical`, `active_record`, `cqrs`, `event_sourcing`
-- `packs/wiring/` (1 pack): `di_boundaries`
-- `packs/flow/` (7 packs): `transactional_outbox`, `idempotent_inbox`, `saga`, `pipes_and_filters`, `eip_messaging`, `anti_corruption_layer`, `strangler_fig`
-- `packs/client_runtime/` (5 packs): `mvu_udf`, `mvvm`, `bff`, `ecs`, `actor_supervision`
-
-#### Tier 3: End-to-End Proofs (`examples/`)
-Three deliberately contrasting examples proving the kernel handles totally different philosophies and human languages equally cleanly:
-1. [`examples/ao_layered_outbox.k`](./examples/ao_layered_outbox.k) — Invisible Core + Web/CLI Thin Frontends + Data Triad + DI + Transactional Outbox + Go Realizations (modeled on `agentic-orchestration`).
-2. [`examples/spanish_hexagonal.k`](./examples/spanish_hexagonal.k) — Native Spanish Hexagonal Architecture (`Núcleo de Dominio`, `Puerto de Entrada`, `Adaptador`, `Raíz de Composición`) with zero English architectural nouns.
-3. [`examples/vertical_slice_cqrs.k`](./examples/vertical_slice_cqrs.k) — Vertical Slice + CQRS + Outbox + Inbox with zero horizontal Service layer + Python Realizations.
+### Tier 3: Real AEL `0.3.0` + Path 1 End-to-End Proofs (`examples/`)
+Every example compiles as a complete AEL `0.3.0` workspace (`ael.Component`, `ael.Interface`, `ael.State`, `ael.Flow`, `ael.Decision`, `ael.Invariant`, `packs.security`) with our additive ontology layered on top:
+1. [`examples/ao_layered_outbox.k`](./examples/ao_layered_outbox.k) — `ao` slice: Invisible Core + Web/CLI Thin Frontends + Data Triad + DI + Transactional Outbox + `packs.security` + Go Realizations.
+2. [`examples/spanish_hexagonal.k`](./examples/spanish_hexagonal.k) — Native Spanish Hexagonal Architecture (`ael.Component` + `ael.Interface` + `onto.Play` + Spanish `Archetype`s & `Rule`s).
+3. [`examples/vertical_slice_cqrs.k`](./examples/vertical_slice_cqrs.k) — Vertical Slice (`ael.Component` per slice) + CQRS + Outbox + Inbox + Python Realizations (zero shared Service layer).
 
 ---
 
-## How This Relates to Upstream AEL (`#129` + `packs.data`)
+## Verifying KCL Compilation
 
-- **`ael#129` (`ael.Term`):** Layer 0 `Term` (defaulting to `term_kind = "concept"`) is a clean superset of `raulk`'s `ael.Term`. Projects that only want a canonical glossary and post-compaction guardrails stop at Layer 0.
-- **`upstream/feat/data-pack-prototype` (`packs.data`):** `packs.data` models `Entity`, `Representation(layer, format, source)`, and `Relationship`. Notice how `packs/data/data_triad.k` generalizes that idea: instead of hardcoding `Layer = "wire" | "domain" | "orm" | "storage" | "event"`, projects choose or define *which* representation archetypes and coupling rules govern their domain data, while still reusing tree-sitter AST extraction (like `crates/ael-ast/src/fields.rs`) at the `Realization` layer!
+Run `./verify-kcl.sh` to compile the kernel, all 25 packs, and each of the 3 full AEL `0.3.0` example workspaces against AEL's embedded KCL `v0.13.3` compiler:
+
+```bash
+./verify-kcl.sh
+```

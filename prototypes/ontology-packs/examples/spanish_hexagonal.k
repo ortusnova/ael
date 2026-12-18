@@ -1,56 +1,73 @@
-"""Example 2: Arquitectura Hexagonal en Español (Non-English & Custom Vocabulary Proof).
+"""Example 2 (Path 1): Arquitectura Hexagonal en Español sobre AEL 0.3.0.
 
-Proves the kernel enforces zero English naming lock-in: every Archetype, Subject,
-Rule reason, and `avoid` synonym list is authored natively in Spanish while running
-on the exact same 5 kernel primitives (`Term`/`Archetype`, `Subject`, `Rule`, `Pipeline`, `Realization`).
+Demuestra dos propiedades clave simultáneamente:
+1. Path 1: Los contenedores y puertos reales siguen siendo `ael.Component` y `ael.Interface`
+   estándar de AEL 0.3.0; los roles arquitectónicos se adjuntan vía `onto.Play`.
+2. Cero bloqueo al inglés: todos los arquetipos, reglas, diagnósticos y términos `avoid`
+   están escritos nativamente en español sobre los mismos 5 primitivos del kernel.
 """
+import ael
+import ael.ref
 import onto
 
-# --- 1. Arquetipos en Español (usando el mismo TermKind neutro del kernel) ---
+# --- 1. Arquetipos en Español (reutilizables en cualquier repo en español) ---
 
-nucleo_dominio = onto.Archetype("nucleo_dominio") {
+onto.Archetype("nucleo_dominio") {
     locale = "es"
     term_kind = "container"
+    applies_to_ael = ["component"]
     title = "Núcleo de Dominio (Hexágono)"
     statement = "Reglas de negocio puras sin dependencias hacia frameworks, bases de datos o transporte HTTP."
     avoid = ["modelo_orm", "capa_web"]
 }
 
-puerto_entrada = onto.Archetype("puerto_entrada") {
+onto.Archetype("puerto_entrada") {
     locale = "es"
     term_kind = "contract"
+    applies_to_ael = ["interface"]
     title = "Puerto de Entrada (Caso de Uso)"
     statement = "Interfaz expuesta por el núcleo para invocar casos de uso desde adaptadores primarios."
     avoid = ["controlador_api", "ruta_http"]
 }
 
-puerto_salida = onto.Archetype("puerto_salida") {
+onto.Archetype("puerto_salida") {
     locale = "es"
     term_kind = "contract"
+    applies_to_ael = ["interface"]
     title = "Puerto de Salida (Repositorio / Pasarela)"
     statement = "Contrato abstracto definido por el núcleo para persistencia o servicios externos."
     avoid = ["cliente_sql", "dao"]
 }
 
-adaptador = onto.Archetype("adaptador") {
+onto.Archetype("adaptador") {
     locale = "es"
     term_kind = "behavior"
+    applies_to_ael = ["component"]
     title = "Adaptador de Infraestructura"
     statement = "Traductor de borde (REST, CLI, Postgres, Kafka) que conecta el mundo externo con un Puerto."
     avoid = ["logica_negocio", "servicio_dominio"]
 }
 
-raiz_composicion = onto.Archetype("raiz_composicion") {
+onto.Archetype("raiz_composicion") {
     locale = "es"
     term_kind = "behavior"
+    applies_to_ael = ["component"]
     title = "Raíz de Composición"
     statement = "Único punto de arranque que instancia adaptadores concretos y los inyecta en el núcleo."
     avoid = ["singleton_global"]
 }
 
-# --- 2. Reglas Hexagonales en Español ---
+# --- 2. Reglas Hexagonales en Español (vinculadas a Decisiones AEL) ---
 
-dominio_sin_adaptadores = onto.Rule("es_dominio_puro") {
+ael.Decision("arquitectura_hexagonal_pedidos") {
+    title = "Arquitectura Hexagonal para Pedidos"
+    statement = "El núcleo de pedidos se aísla de PostgreSQL y HTTP mediante puertos y adaptadores."
+    rationale = "Permite probar toda la lógica de negocio sin base de datos ni servidor web."
+    governs = [ref.component("pedidos_nucleo"), ref.component("pedidos_postgres"), ref.component("pedidos_http")]
+}
+
+onto.Rule("es_dominio_puro") {
+    per = [ref.decision("arquitectura_hexagonal_pedidos")]
     title = "El Núcleo Nunca Importa Adaptadores"
     statement = "Todas las dependencias apuntan hacia adentro: de los adaptadores hacia el núcleo."
     for_each = onto.Selector { archetypes = [onto.arch_ref("nucleo_dominio")] }
@@ -63,7 +80,8 @@ dominio_sin_adaptadores = onto.Rule("es_dominio_puro") {
     ]
 }
 
-solo_raiz_construye = onto.Rule("es_solo_raiz_instancia_adaptadores") {
+onto.Rule("es_solo_raiz_instancia_adaptadores") {
+    per = [ref.decision("arquitectura_hexagonal_pedidos")]
     title = "Solo la Raíz de Composición Construye Adaptadores Concretos"
     statement = "Ningún caso de uso ni adaptador puede instanciar directamente otro adaptador concreto."
     for_each = onto.Selector { archetypes = [onto.arch_ref("adaptador")] }
@@ -76,31 +94,59 @@ solo_raiz_construye = onto.Rule("es_solo_raiz_instancia_adaptadores") {
     ]
 }
 
-# --- 3. Sujetos del Dominio (Ejemplo: Pedidos / Facturación) ---
+# --- 3. Componentes e Interfaces Reales de AEL 0.3.0 + `onto.Play` ---
 
-pedido = onto.Subject("pedido") {
+ael.Interface("puerto_confirmar_pedido") {
+    mechanism = "api"
+    title = "Puerto de Entrada: Confirmar Pedido"
+    statement = "Contrato que recibe una solicitud de confirmación de pedido y aplica reglas de negocio."
+}
+
+ael.Interface("puerto_repositorio_pedidos") {
+    mechanism = "api"
+    title = "Puerto de Salida: Repositorio de Pedidos"
+    statement = "Contrato abstracto de persistencia definido por el núcleo de pedidos."
+}
+
+ael.Component("pedidos_nucleo") {
+    title = "Núcleo de Pedidos"
+    statement = "Domino puro y casos de uso de pedidos sin dependencias externas."
+    implements = [ref.interface("puerto_confirmar_pedido")]
+    consumes = [ref.interface("puerto_repositorio_pedidos")]
+}
+
+ael.Component("pedidos_http") {
+    title = "Adaptador REST de Pedidos"
+    statement = "Recibe solicitudes HTTP JSON y delega al puerto de entrada Confirmar Pedido."
+    uses = [ref.component("pedidos_nucleo")]
+}
+
+ael.Component("pedidos_postgres") {
+    title = "Adaptador PostgreSQL de Pedidos"
+    statement = "Implementa el repositorio de pedidos sobre PostgreSQL."
+    implements = [ref.interface("puerto_repositorio_pedidos")]
+    uses = [ref.component("pedidos_nucleo")]
+}
+
+ael.Component("pedidos_bootstrap") {
+    title = "Arranque y Ensamblaje (Main)"
+    statement = "Instancia los adaptadores concretos y los inyecta en el núcleo de pedidos."
+    uses = [ref.component("pedidos_nucleo"), ref.component("pedidos_http"), ref.component("pedidos_postgres")]
+}
+
+onto.Play(ref.component("pedidos_nucleo"))    { roles = [onto.arch_ref("nucleo_dominio")] }
+onto.Play(ref.component("pedidos_http"))      { roles = [onto.arch_ref("adaptador")] }
+onto.Play(ref.component("pedidos_postgres"))  { roles = [onto.arch_ref("adaptador")] }
+onto.Play(ref.component("pedidos_bootstrap")) { roles = [onto.arch_ref("raiz_composicion")] }
+onto.Play(ref.interface("puerto_confirmar_pedido"))    { roles = [onto.arch_ref("puerto_entrada")] }
+onto.Play(ref.interface("puerto_repositorio_pedidos")) { roles = [onto.arch_ref("puerto_salida")] }
+
+# --- 4. Dato de Dominio ---
+
+onto.Datum("pedido") {
     locale = "es"
-    term_kind = "data"
     title = "Pedido"
     statement = "Orden confirmada de compra con sus líneas de producto y estado de pago."
     avoid = ["carrito", "ticket_venta"]
-    plays = [onto.arch_ref("nucleo_dominio")]
-}
-
-confirmar_pedido = onto.Subject("confirmar_pedido") {
-    locale = "es"
-    term_kind = "contract"
-    title = "Caso de Uso: Confirmar Pedido"
-    statement = "Puerto de entrada que valida existencias, confirma el Pedido y registra el cobro."
-    plays = [onto.arch_ref("puerto_entrada")]
-    relates = [onto.Relation { verb = "opera_sobre", target = onto.subj_ref("pedido") }]
-}
-
-adaptador_postgres_pedidos = onto.Subject("adaptador_postgres_pedidos") {
-    locale = "es"
-    term_kind = "behavior"
-    title = "Adaptador PostgreSQL de Pedidos"
-    statement = "Implementa el puerto de salida de persistencia de pedidos sobre PostgreSQL."
-    plays = [onto.arch_ref("adaptador")]
-    relates = [onto.Relation { verb = "persiste", target = onto.subj_ref("pedido") }]
+    owner = ref.component("pedidos_nucleo")
 }
