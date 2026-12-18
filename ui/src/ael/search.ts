@@ -43,6 +43,10 @@ export const OVERLAY_LABEL: Record<Overlay, string> = {
 const DEFAULT_OVERLAYS: ReadonlySet<Overlay> = new Set(['flows']);
 
 const entityKey = z.string().refine((s) => parseKey(s) !== null);
+const ONTO_KEY_RE =
+  /^(term|archetype|trait|datum|unit|signal|pattern|rule|pipeline|bind_pipeline|naming_policy|layout|layout_pattern|realization)\.[A-Za-z0-9_:-]{1,120}$/;
+/** Core AEL entity key or additive Path 1 ontology key (e.g. `datum.story`, `rule.foo`). */
+const focusKey = z.string().refine((s) => parseKey(s) !== null || ONTO_KEY_RE.test(s));
 /** Comma-separated entity keys (`all` and `none` stand for themselves). */
 const keyList = z
   .string()
@@ -88,7 +92,7 @@ export const shellSearch = themeSearch.extend({
    * Where the reader is: the passage the document scrolls to and marks, the node the System Map
    * selects. The two views share it, so switching between them keeps the place.
    */
-  at: entityKey.optional().catch(undefined),
+  at: focusKey.optional().catch(undefined),
 
   // System: `graph` the atlas (where `/w/$ws` lands), `overview` the verdict and the system's
   // parts, `read` the whole spec as one document, `spec` the full-screen `.ael` source browser;

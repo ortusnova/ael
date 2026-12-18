@@ -6,10 +6,11 @@ import { ontologyQuery } from '../ael/api';
 import type { ArchetypeMatrixCellDto } from '../ael/schema';
 import { Document, DocumentRow, SubjectHeader } from '../app/document';
 import { CapsLabel } from '../atoms';
-import { OntoEntityLink, TermKindPill } from './shared';
+import { OntoEntityLink, TermKindPill, useInspectInSpec } from './shared';
 
 export function PatternsView({ ws }: { ws: string }) {
   const ontology = useSuspenseQuery(ontologyQuery(ws)).data;
+  const inspectInSpec = useInspectInSpec();
   const [showAllCatalog, setShowAllCatalog] = useState(false);
 
   const visibleRules = useMemo(
@@ -77,9 +78,15 @@ export function PatternsView({ ws }: { ws: string }) {
                       className="flex min-w-0 flex-col gap-2 border border-resting bg-panel p-3.5"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="t-subtitle">{pat.title}</span>
+                        <button
+                          type="button"
+                          onClick={() => inspectInSpec(`pattern.${pat.id}`)}
+                          className="t-subtitle cursor-pointer text-left hover:underline"
+                        >
+                          {pat.title}
+                        </button>
                         {pat.pack !== undefined && (
-                          <span className="t-mono max-w-full truncate border border-resting bg-canvas px-1.5 py-0.5 text-[11px] text-secondary">
+                          <span className="t-mono max-w-full truncate border border-resting bg-ground px-1.5 py-0.5 text-[11px] text-secondary">
                             {pat.pack}
                           </span>
                         )}
@@ -118,10 +125,14 @@ export function PatternsView({ ws }: { ws: string }) {
                       className="flex flex-col gap-2.5 border border-resting bg-panel p-4"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => inspectInSpec(`rule.${rule.id}`)}
+                          className="flex cursor-pointer flex-wrap items-center gap-2 text-left hover:underline"
+                        >
                           <h3 className="t-subtitle">{rule.title}</h3>
                           <span className="t-mono text-xs text-secondary">{rule.id}</span>
-                        </div>
+                        </button>
                         <div className="flex flex-wrap items-center gap-1.5">
                           {rule.derived_edges.length > 0 && (
                             <span className="t-mono border border-rose-500/40 bg-rose-500/10 px-1.5 py-0.5 text-[11px] text-rose-700 dark:text-rose-300">
@@ -241,9 +252,13 @@ export function PatternsView({ ws }: { ws: string }) {
                           <div className="flex flex-wrap items-center gap-2">
                             <OntoEntityLink entityKey={bp.flow_key} label={bp.flow_id} />
                             <span className="t-note text-secondary">follows pipeline</span>
-                            <span className="t-mono border border-violet-500/40 bg-violet-500/10 px-1.5 py-0.5 text-xs text-violet-700 dark:text-violet-300">
+                            <button
+                              type="button"
+                              onClick={() => inspectInSpec(`pipeline.${bp.follows}`)}
+                              className="t-mono cursor-pointer border border-layer-intent/40 bg-tint-intent px-1.5 py-0.5 text-xs text-layer-intent hover:underline"
+                            >
                               {bp.follows}
-                            </span>
+                            </button>
                           </div>
                           {tpl?.pack !== undefined && (
                             <span className="t-mono text-xs text-secondary">{tpl.pack}</span>
@@ -334,6 +349,17 @@ export function PatternsView({ ws }: { ws: string }) {
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-2">
                           <OntoEntityLink entityKey={layout.component_key} />
+                          <button
+                            type="button"
+                            onClick={() =>
+                              inspectInSpec(
+                                `layout.${layout.component_key.replace(/^component\./, '')}`,
+                              )
+                            }
+                            className="t-mono cursor-pointer border border-resting bg-ground px-1.5 py-0.5 text-[11px] text-secondary hover:text-ink hover:underline"
+                          >
+                            .ael layout
+                          </button>
                           <TermKindPill kind="container" />
                           {layout.strict_tree && (
                             <span className="t-mono border border-emerald-500/40 bg-emerald-500/10 px-1.5 py-0.5 text-[11px] text-emerald-700 dark:text-emerald-300">

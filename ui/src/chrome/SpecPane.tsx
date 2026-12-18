@@ -9,10 +9,10 @@ import { ArrowSquareOutIcon, CaretDownIcon, CrosshairIcon, XIcon } from '@phosph
 import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import { useEffect, useMemo, useState } from 'react';
-import { fullSourceQuery, snapshotFilesQuery, staticDemo } from '../ael/api';
+import { fullSourceQuery, ontologyQuery, snapshotFilesQuery, staticDemo } from '../ael/api';
 import type { Graph } from '../ael/graph';
 import { keyOf } from '../ael/keys';
-import type { ShowEntityDetail } from '../ael/schema';
+import type { OntologyReport, ShowEntityDetail } from '../ael/schema';
 import { atDocument, atMap, carried, shellSearch } from '../ael/search';
 import { titleOf } from '../ael/title';
 import { Glide, KindIcon, kindLabel, layerText, Note, Ref, RefHandlerProvider } from '../atoms';
@@ -34,11 +34,18 @@ const SPEC_KEY = [
 type PaneMode = 'spec' | 'summary';
 
 /** All `.ael/` spec files known to the workspace, with `.ael/system.k` first. */
-function collectSpecFiles(graph: Graph, snapshotFiles: readonly string[] | undefined): string[] {
+function collectSpecFiles(
+  graph: Graph,
+  snapshotFiles: readonly string[] | undefined,
+  ontology: OntologyReport | undefined,
+): string[] {
   const files = new Set<string>();
   for (const d of graph.all) {
     const file = d.entity.loc?.file;
     if (file !== undefined && file !== '') files.add(file);
+  }
+  for (const loc of Object.values(ontology?.locs ?? {})) {
+    if (loc.file !== '') files.add(loc.file);
   }
   for (const file of snapshotFiles ?? []) {
     if (file.startsWith('.ael/') && (file.endsWith('.k') || file === '.ael/kcl.mod')) {
@@ -52,6 +59,42 @@ function collectSpecFiles(graph: Graph, snapshotFiles: readonly string[] | undef
     if (b === '.ael/kcl.mod') return 1;
     return a.localeCompare(b);
   });
+}
+
+function ontologyTitleOf(ontology: OntologyReport | undefined, key: string): string | undefined {
+  if (ontology === undefined) return undefined;
+  const dot = key.indexOf('.');
+  if (dot <= 0) return undefined;
+  const kind = key.slice(0, dot);
+  const id = key.slice(dot + 1);
+  switch (kind) {
+    case 'datum':
+      return ontology.datums.find((d) => d.id === id)?.title;
+    case 'signal':
+      return ontology.signals.find((s) => s.id === id)?.title;
+    case 'unit':
+      return ontology.units.find((u) => u.id === id)?.title;
+    case 'rule':
+      return ontology.rules.find((r) => r.id === id)?.title;
+    case 'pattern':
+      return ontology.patterns.find((p) => p.id === id)?.title;
+    case 'pipeline':
+      return ontology.pipelines.find((p) => p.id === id)?.title;
+    case 'term':
+      return ontology.terms.find((t) => t.id === id)?.title;
+    case 'archetype':
+      return ontology.archetypes.find((a) => a.id === id)?.title;
+    case 'trait':
+      return ontology.traits.find((t) => t.id === id)?.title;
+    case 'naming_policy':
+      return ontology.naming_policies.find((n) => n.id === id)?.title ?? id;
+    case 'layout':
+      return `Layout (${id})`;
+    case 'realization':
+      return id;
+    default:
+      return undefined;
+  }
 }
 
 /** 1-based closing line of the KCL block opening at `startLine` (1-based). */
@@ -107,9 +150,14 @@ export function SpecPane({
   onClose: () => void;
 }) {
   const snapshotFiles = useQuery({ ...snapshotFilesQuery(ws), enabled: staticDemo }).data;
-  const specFiles = useMemo(() => collectSpecFiles(graph, snapshotFiles), [graph, snapshotFiles]);
+  const ontology = useQuery(ontologyQuery(ws)).data;
+  const specFiles = useMemo(
+    () => collectSpecFiles(graph, snapshotFiles, ontology),
+    [graph, snapshotFiles, ontology],
+  );
   const detail = current === undefined ? undefined : graph.get(current);
-  const currentLoc = detail?.entity.loc;
+  const currentLoc =
+    detail?.entity.loc ?? (current !== undefined ? ontology?.locs?.[current] : undefined);
 
   const [mode, setMode] = useState<PaneMode>('spec');
   const [pinnedFile, setPinnedFile] = useState<string>();
@@ -141,7 +189,12 @@ export function SpecPane({
   }, [following, currentLoc, activeFile, sourceData]);
 
   const activeRange = manualRange ?? autoRange;
-  const displayTitle = detail === undefined ? undefined : titleOf(detail.entity).text;
+  const displayTitle =
+    detail !== undefined
+      ? titleOf(detail.entity).text
+      : current !== undefined
+        ? ontologyTitleOf(ontology, current)
+        : undefined;
 
   const body = (
     <>

@@ -4,10 +4,18 @@ import { useMemo, useState } from 'react';
 import { ontologyQuery } from '../ael/api';
 import { Document, DocumentRow, SubjectHeader } from '../app/document';
 import { CapsLabel } from '../atoms';
-import { AvoidChips, OntoEntityLink, TERM_KIND_LABEL, TERM_KINDS, TermKindPill } from './shared';
+import {
+  AvoidChips,
+  OntoEntityLink,
+  TERM_KIND_LABEL,
+  TERM_KINDS,
+  TermKindPill,
+  useInspectInSpec,
+} from './shared';
 
 export function GlossaryView({ ws }: { ws: string }) {
   const ontology = useSuspenseQuery(ontologyQuery(ws)).data;
+  const inspectInSpec = useInspectInSpec();
   const [kindFilter, setKindFilter] = useState<string>('all');
   const [showAllPacks, setShowAllPacks] = useState(false);
   const [queryText, setQueryText] = useState('');
@@ -123,10 +131,14 @@ export function GlossaryView({ ws }: { ws: string }) {
                   className="flex flex-col gap-2 border border-resting bg-panel p-3.5"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => inspectInSpec(`${term.origin}.${term.id}`)}
+                      className="flex cursor-pointer flex-wrap items-center gap-2 text-left hover:underline"
+                    >
                       <h3 className="t-subtitle text-ink">{term.title}</h3>
                       <span className="t-mono text-secondary text-xs">{term.id}</span>
-                    </div>
+                    </button>
                     <div className="flex items-center gap-1.5">
                       <span className="t-label border border-resting bg-canvas px-1.5 py-0.5 text-[10px] text-secondary uppercase">
                         {term.origin}
@@ -179,8 +191,14 @@ export function GlossaryView({ ws }: { ws: string }) {
                       className="flex min-w-0 flex-col gap-2 border border-resting bg-panel p-3.5"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="t-subtitle">{np.title ?? np.id}</span>
-                        <span className="t-mono border border-resting bg-canvas px-1.5 py-0.5 text-xs">
+                        <button
+                          type="button"
+                          onClick={() => inspectInSpec(`naming_policy.${np.id}`)}
+                          className="t-subtitle cursor-pointer text-left hover:underline"
+                        >
+                          {np.title ?? np.id}
+                        </button>
+                        <span className="t-mono border border-resting bg-ground px-1.5 py-0.5 text-xs">
                           {np.stack}
                         </span>
                       </div>

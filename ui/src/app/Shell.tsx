@@ -186,12 +186,10 @@ export function Shell({ ws, search }: { ws: string; search: ShellSearch }) {
   const specOpen = !single && !specView && subject.kind !== 'file' && search.spec !== false;
   /** Where the Explorer, the sidemap and Jump take the reader. */
   const place: Place = mapView ? 'map' : specView ? 'spec' : 'document';
-  // The entity the reader is at: the page's, else the one the document, map, or `.ael` view is at.
+  // The entity the reader is at: the page's, else the one the document, map, ontology, or `.ael` view is at.
   const current =
     pageKey ??
-    (mapView || documentView || specView || activePerspective !== undefined
-      ? search.at
-      : undefined);
+    (subject.kind === 'system' || activePerspective !== undefined ? search.at : undefined);
   const [pageWidth, setPageWidth] = useState(0);
   const toggleExplorer = useCallback(() => setDrawer((d) => !d), []);
 

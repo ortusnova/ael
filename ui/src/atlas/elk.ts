@@ -233,6 +233,128 @@ export async function layoutAtlas(input: {
   };
 }
 
+export interface LabeledEdgeInput {
+  id: string;
+  src: string;
+  dst: string;
+  /** The endpoint drawn above the other; absent: the link runs from `src` down to `dst`. */
+  upper?: string;
+  label?: string;
+  labelW?: number;
+  labelH?: number;
+}
+
+export interface LabeledRoutedEdge {
+  id: string;
+  /** From the `src` end to the `dst` end; consecutive points share x or y. */
+  points: Point[];
+  /** ELK-placed non-overlapping label box, when `label` was provided. */
+  labelBox?: Box;
+}
+
+export interface LabeledGraphGeometry {
+  width: number;
+  height: number;
+  nodes: PlacedNode[];
+  edges: LabeledRoutedEdge[];
+}
+
+const LABELED_OPTIONS: Record<string, string> = {
+  'elk.algorithm': 'layered',
+  'elk.direction': 'DOWN',
+  'elk.edgeRouting': 'ORTHOGONAL',
+  'elk.layered.crossingMinimization.strategy': 'LAYER_SWEEP',
+  'elk.layered.nodePlacement.strategy': 'BRANDES_KOEPF',
+  'elk.layered.edgeLabels.centerLabelPlacementStrategy': 'MEDIAN_LAYER',
+  'elk.spacing.nodeNode': '40',
+  'elk.layered.spacing.nodeNodeBetweenLayers': '68',
+  'elk.spacing.edgeNode': '20',
+  'elk.spacing.edgeEdge': '18',
+  'elk.spacing.edgeLabel': '10',
+  'elk.spacing.labelLabel': '8',
+  'elk.layered.spacing.edgeNodeBetweenLayers': '20',
+  'elk.layered.spacing.edgeEdgeBetweenLayers': '16',
+  'elk.spacing.componentComponent': '44',
+  'elk.aspectRatio': '1.35',
+  'elk.padding': '[top=16,left=16,bottom=16,right=16]',
+  'elk.json.shapeCoords': 'ROOT',
+  'elk.json.edgeCoords': 'ROOT',
+  'elk.randomSeed': '1',
+  'elk.layered.mergeEdges': 'false',
+};
+
+/**
+ * Lay out a flat directed graph with ELK-placed non-overlapping edge labels (used by the
+ * Domain ER diagram so edge labels never collide with cards or other labels).
+ */
+export async function layoutLabeledGraph(input: {
+  nodes: readonly { key: string; w: number; h: number }[];
+  links: readonly LabeledEdgeInput[];
+}): Promise<LabeledGraphGeometry> {
+  const nodes = [...input.nodes].sort(byKey);
+  const links = [...input.links].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  const reversed = new Set<string>();
+  const edges: ElkExtendedEdge[] = links.map((l) => {
+    const flip = l.upper !== undefined && l.upper === l.dst;
+    if (flip) reversed.add(l.id);
+    return {
+      id: l.id,
+      sources: [flip ? l.dst : l.src],
+      targets: [flip ? l.src : l.dst],
+      ...(l.label !== undefined
+        ? {
+            labels: [
+              {
+                id: `${l.id}::lbl`,
+                text: l.label,
+                width: l.labelW ?? 96,
+                height: l.labelH ?? 20,
+                layoutOptions: { 'elk.edgeLabels.placement': 'CENTER' },
+              },
+            ],
+          }
+        : {}),
+    };
+  });
+
+  const out = await (await elk()).layout({
+    id: 'root',
+    layoutOptions: LABELED_OPTIONS,
+    children: nodes.map((n) => ({ id: n.key, width: n.w, height: n.h })),
+    edges,
+  });
+
+  const placed: PlacedNode[] = (out.children ?? []).map((c) => ({
+    key: c.id,
+    box: { x: c.x ?? 0, y: c.y ?? 0, w: c.width ?? 0, h: c.height ?? 0 },
+    side: false,
+  }));
+
+  const routed: LabeledRoutedEdge[] = [];
+  for (const e of out.edges ?? []) {
+    const section = e.sections?.[0];
+    if (section === undefined) continue;
+    const points = simplify([section.startPoint, ...(section.bendPoints ?? []), section.endPoint]);
+    const lbl = e.labels?.[0];
+    const labelBox: Box | undefined =
+      lbl !== undefined && lbl.x !== undefined && lbl.y !== undefined
+        ? { x: lbl.x, y: lbl.y, w: lbl.width ?? 0, h: lbl.height ?? 0 }
+        : undefined;
+    routed.push({
+      id: e.id,
+      points: reversed.has(e.id) ? points.reverse() : points,
+      ...(labelBox !== undefined ? { labelBox } : {}),
+    });
+  }
+
+  return {
+    width: Math.ceil(out.width ?? 0),
+    height: Math.ceil(out.height ?? 0),
+    nodes: placed,
+    edges: routed.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)),
+  };
+}
+
 /** Drops repeated points and those in the middle of a straight run. */
 function simplify(pts: readonly Point[]): Point[] {
   const out: Point[] = [];

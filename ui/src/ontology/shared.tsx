@@ -1,6 +1,7 @@
 // Shared styling helpers and entity-link primitives for the Path 1 Ontology Workbench views.
 import { Link } from '@tanstack/react-router';
 import { carried, shellSearch } from '../ael/search';
+import { useSetSearch } from '../app/document';
 import { useScope } from '../atoms';
 
 export const TERM_KINDS = [
@@ -24,16 +25,16 @@ export const TERM_KIND_LABEL: Record<string, string> = {
 };
 
 export const TERM_KIND_BADGE: Record<string, string> = {
-  concept: 'border-resting bg-canvas text-ink',
-  container: 'border-blue-500/40 bg-blue-500/10 text-blue-700 dark:text-blue-300',
-  data: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
-  behavior: 'border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300',
-  contract: 'border-violet-500/40 bg-violet-500/10 text-violet-700 dark:text-violet-300',
-  signal: 'border-rose-500/40 bg-rose-500/10 text-rose-700 dark:text-rose-300',
+  concept: 'border-resting bg-ground text-ink',
+  container: 'border-layer-architecture/40 bg-tint-architecture text-layer-architecture',
+  data: 'border-layer-behavior/40 bg-tint-behavior text-layer-behavior',
+  behavior: 'border-layer-reasoning/40 bg-tint-reasoning text-layer-reasoning',
+  contract: 'border-layer-intent/40 bg-tint-intent text-layer-intent',
+  signal: 'border-field/40 bg-forbid-tint text-field',
 };
 
 export function TermKindPill({ kind }: { kind: string }) {
-  const cls = TERM_KIND_BADGE[kind] ?? 'border-resting bg-canvas text-secondary';
+  const cls = TERM_KIND_BADGE[kind] ?? 'border-resting bg-ground text-secondary';
   return (
     <span
       className={`t-label inline-flex items-center border px-1.5 py-0.5 text-[11px] uppercase tracking-wider ${cls}`}
@@ -59,9 +60,18 @@ const CORE_KINDS = new Set([
   'assumption',
 ]);
 
-/** Link to a core AEL entity when `entityKey` belongs to one of the 13 core kinds, else render mono text. */
+/** Focus an entity (core or additive ontology) in the docked right-hand `.ael` sidebar. */
+export function useInspectInSpec(): (key: string | undefined) => void {
+  const setSearch = useSetSearch();
+  return (key) => {
+    setSearch(key === undefined ? { at: undefined } : { at: key, spec: undefined });
+  };
+}
+
+/** Link to a core AEL entity or focus an ontology entity in the docked `.ael` spec sidebar. */
 export function OntoEntityLink({ entityKey, label }: { entityKey: string; label?: string }) {
   const { ws } = useScope();
+  const inspectInSpec = useInspectInSpec();
   const dot = entityKey.indexOf('.');
   const kind = dot > 0 ? entityKey.slice(0, dot) : '';
   const text = label ?? (dot > 0 ? entityKey.slice(dot + 1) : entityKey);
@@ -77,7 +87,18 @@ export function OntoEntityLink({ entityKey, label }: { entityKey: string; label?
       </Link>
     );
   }
-  return <span className="t-mono text-secondary">{text}</span>;
+  return (
+    <button
+      type="button"
+      onClick={(ev) => {
+        ev.stopPropagation();
+        inspectInSpec(entityKey);
+      }}
+      className="t-mono cursor-pointer text-secondary underline decoration-resting underline-offset-2 hover:text-ink hover:decoration-ink"
+    >
+      {text}
+    </button>
+  );
 }
 
 export function AvoidChips({
@@ -94,7 +115,7 @@ export function AvoidChips({
       {avoid.map((word) => (
         <span
           key={word}
-          className="t-mono border border-rose-500/35 bg-rose-500/10 px-1.5 py-0.5 text-[11px] text-rose-700 line-through dark:text-rose-300"
+          className="t-mono border border-forbid/40 bg-forbid-tint px-1.5 py-0.5 text-[11px] text-forbid line-through"
         >
           {word}
         </span>
