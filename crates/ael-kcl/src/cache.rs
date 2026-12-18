@@ -27,7 +27,7 @@ mod native {
     use std::os::unix::fs::{DirBuilderExt as _, MetadataExt as _};
     use std::path::{Component, Path, PathBuf};
 
-    use ael_model::{Change, Graph, PackId, Workspace};
+    use ael_model::{Change, Graph, OntologyModel, PackId, Workspace};
     use serde::{Deserialize, Serialize};
     use tempfile::TempDir;
     use walkdir::WalkDir;
@@ -39,7 +39,7 @@ mod native {
     use crate::layout::{KclManifest, WorkspaceLayout, reject_symlinks_under};
 
     // Bump whenever evaluation semantics or the private wire representation change.
-    const FORMAT: &[u8] = b"ael-kcl-workspace-v2";
+    const FORMAT: &[u8] = b"ael-kcl-workspace-v3";
 
     pub(crate) fn load(ael_dir: &Path) -> anyhow::Result<Workspace> {
         if let Some(workspace) = load_portable(ael_dir) {
@@ -336,6 +336,8 @@ mod native {
         ignore: Cow<'a, [String]>,
         #[serde(default)]
         track_assets: Cow<'a, [String]>,
+        #[serde(default)]
+        ontology: Cow<'a, OntologyModel>,
     }
 
     #[derive(Serialize, Deserialize)]
@@ -387,6 +389,7 @@ mod native {
             packs: wire.packs.into_owned(),
             ignore: wire.ignore.into_owned(),
             track_assets: wire.track_assets.into_owned(),
+            ontology: wire.ontology.into_owned(),
         })
     }
 
@@ -404,6 +407,7 @@ mod native {
             packs: Cow::Borrowed(&workspace.packs),
             ignore: Cow::Borrowed(&workspace.ignore),
             track_assets: Cow::Borrowed(&workspace.track_assets),
+            ontology: Cow::Borrowed(&workspace.ontology),
         };
         let payload = serde_json::to_vec(&wire)?;
         let digest = entry_digest(key, &payload);

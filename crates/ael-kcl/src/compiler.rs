@@ -16,9 +16,14 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
+use ael_model::ontology::{
+    RawArchetype, RawBindPipeline, RawDatum, RawLayout, RawLayoutPattern, RawNamingPolicy,
+    RawPattern, RawPipeline, RawPlay, RawRealization, RawRule, RawSignal, RawTerm, RawTrait,
+    RawUnit,
+};
 use ael_model::{
-    Change, Diagnostic, Entity, EntityKey, Graph, ImplBinding, PackId, Rule, SecurityBinding,
-    Severity, SourceLoc, Workspace,
+    Change, Diagnostic, Entity, EntityKey, Graph, ImplBinding, OntologyModel, PackId, Rule,
+    SecurityBinding, Severity, SourceLoc, Workspace,
 };
 use anyhow::{Context, Result, anyhow, bail};
 use fs_err as fs;
@@ -315,12 +320,28 @@ struct LiveEvalBundle {
     entities: Vec<Value>,
     impl_binds: Vec<(Value, SourceLoc)>,
     security_binds: Vec<(Value, SourceLoc)>,
+    onto_terms: Vec<Value>,
+    onto_archetypes: Vec<Value>,
+    onto_traits: Vec<Value>,
+    onto_plays: Vec<Value>,
+    onto_datums: Vec<Value>,
+    onto_units: Vec<Value>,
+    onto_signals: Vec<Value>,
+    onto_patterns: Vec<Value>,
+    onto_rules: Vec<Value>,
+    onto_pipelines: Vec<Value>,
+    onto_bind_pipelines: Vec<Value>,
+    onto_naming_policies: Vec<Value>,
+    onto_layouts: Vec<Value>,
+    onto_layout_patterns: Vec<Value>,
+    onto_realizations: Vec<Value>,
 }
 
 struct CompiledDeclarations {
     entities: Vec<Entity>,
     impl_binds: Vec<ImplBinding>,
     security_binds: Vec<SecurityBinding>,
+    ontology: OntologyModel,
 }
 
 const LIVE_BUNDLE_SELECTOR: &str = "ael_live_bundle";
@@ -456,6 +477,7 @@ impl WorkspaceLayout {
             packs: prepared.enabled_packs,
             ignore: prepared.layout.manifest.ael.ignore,
             track_assets: prepared.layout.manifest.ael.track_assets,
+            ontology: declarations.ontology,
         };
         relativize_workspace_locs(&mut ws, &prepared.layout.ael_dir);
         Ok(ws)
@@ -577,7 +599,12 @@ const SECURITY_BINDS: Collection = Collection {
     output: "security_binds",
 };
 
+#[cfg(test)]
 fn live_collector(packs: &BTreeSet<PackId>) -> String {
+    live_collector_with_onto(packs, false)
+}
+
+fn live_collector_with_onto(packs: &BTreeSet<PackId>, has_onto: bool) -> String {
     let optional = packs.iter().map(|pack| match pack {
         PackId::Security => SECURITY_BINDS,
     });
@@ -593,6 +620,24 @@ fn live_collector(packs: &BTreeSet<PackId>) -> String {
         let _ = writeln!(imports, "import {module}");
         let _ = writeln!(bundle, "    {output} = {schema}.instances(True)");
     }
+    if has_onto {
+        let _ = writeln!(imports, "import onto");
+        let _ = writeln!(bundle, "    onto_terms = onto.Term.instances(False)");
+        let _ = writeln!(bundle, "    onto_archetypes = onto.Archetype.instances(True)");
+        let _ = writeln!(bundle, "    onto_traits = onto.Trait.instances(True)");
+        let _ = writeln!(bundle, "    onto_plays = onto.Play.instances(True)");
+        let _ = writeln!(bundle, "    onto_datums = onto.Datum.instances(True)");
+        let _ = writeln!(bundle, "    onto_units = onto.Unit.instances(True)");
+        let _ = writeln!(bundle, "    onto_signals = onto.Signal.instances(True)");
+        let _ = writeln!(bundle, "    onto_patterns = onto.Pattern.instances(True)");
+        let _ = writeln!(bundle, "    onto_rules = onto.Rule.instances(True)");
+        let _ = writeln!(bundle, "    onto_pipelines = onto.Pipeline.instances(True)");
+        let _ = writeln!(bundle, "    onto_bind_pipelines = onto.BindPipeline.instances(True)");
+        let _ = writeln!(bundle, "    onto_naming_policies = onto.NamingPolicy.instances(True)");
+        let _ = writeln!(bundle, "    onto_layouts = onto.Layout.instances(True)");
+        let _ = writeln!(bundle, "    onto_layout_patterns = onto.LayoutPattern.instances(True)");
+        let _ = writeln!(bundle, "    onto_realizations = onto.Realization.instances(True)");
+    }
     bundle.push_str("}\n");
     imports + &bundle
 }
@@ -600,7 +645,11 @@ fn live_collector(packs: &BTreeSet<PackId>) -> String {
 impl PreparedWorkspace {
     fn materialize_live_collector(&self) -> Result<PathBuf> {
         let path = self.gen_dir.join("_collect.k");
-        write_if_changed(&path, &live_collector(&self.enabled_packs))?;
+        let has_onto = self.deps.contains_key("onto");
+        write_if_changed(
+            &path,
+            &live_collector_with_onto(&self.enabled_packs, has_onto),
+        )?;
         Ok(path)
     }
 
@@ -766,6 +815,27 @@ impl PreparedWorkspace {
                     .security_binds
                     .extend(arr.into_iter().map(|v| (v, dir_loc.clone())));
             }
+            for (key, target) in [
+                ("onto_terms", &mut combined.onto_terms),
+                ("onto_archetypes", &mut combined.onto_archetypes),
+                ("onto_traits", &mut combined.onto_traits),
+                ("onto_plays", &mut combined.onto_plays),
+                ("onto_datums", &mut combined.onto_datums),
+                ("onto_units", &mut combined.onto_units),
+                ("onto_signals", &mut combined.onto_signals),
+                ("onto_patterns", &mut combined.onto_patterns),
+                ("onto_rules", &mut combined.onto_rules),
+                ("onto_pipelines", &mut combined.onto_pipelines),
+                ("onto_bind_pipelines", &mut combined.onto_bind_pipelines),
+                ("onto_naming_policies", &mut combined.onto_naming_policies),
+                ("onto_layouts", &mut combined.onto_layouts),
+                ("onto_layout_patterns", &mut combined.onto_layout_patterns),
+                ("onto_realizations", &mut combined.onto_realizations),
+            ] {
+                if let Some(Value::Array(arr)) = obj.remove(key) {
+                    target.extend(arr);
+                }
+            }
         }
 
         Ok(combined)
@@ -870,10 +940,84 @@ impl LiveEvalBundle {
             security_binds.push(bind);
         }
 
+        fn decode_dedup<T, F>(vals: Vec<Value>, label: &str, key_fn: F) -> Result<Vec<T>>
+        where
+            T: serde::de::DeserializeOwned,
+            F: Fn(&T) -> String,
+        {
+            let mut out = Vec::new();
+            let mut seen = BTreeSet::new();
+            for val in vals {
+                let item: T = serde_json::from_value(val)
+                    .map_err(|err| anyhow!("decoding {label} from KCL output: {err}"))?;
+                let k = key_fn(&item);
+                if k.is_empty() || seen.insert(k) {
+                    out.push(item);
+                }
+            }
+            Ok(out)
+        }
+
+        let ontology = OntologyModel {
+            terms: decode_dedup::<RawTerm, _>(self.onto_terms, "onto.Term", |t| t.id.clone())?,
+            archetypes: decode_dedup::<RawArchetype, _>(
+                self.onto_archetypes,
+                "onto.Archetype",
+                |a| a.term.id.clone(),
+            )?,
+            traits: decode_dedup::<RawTrait, _>(self.onto_traits, "onto.Trait", |t| t.id.clone())?,
+            plays: self
+                .onto_plays
+                .into_iter()
+                .map(|v| {
+                    serde_json::from_value::<RawPlay>(v)
+                        .map_err(|e| anyhow!("decoding onto.Play: {e}"))
+                })
+                .collect::<Result<Vec<_>>>()?,
+            datums: decode_dedup::<RawDatum, _>(self.onto_datums, "onto.Datum", |d| {
+                d.term.id.clone()
+            })?,
+            units: decode_dedup::<RawUnit, _>(self.onto_units, "onto.Unit", |u| u.term.id.clone())?,
+            signals: decode_dedup::<RawSignal, _>(self.onto_signals, "onto.Signal", |s| {
+                s.term.id.clone()
+            })?,
+            patterns: decode_dedup::<RawPattern, _>(self.onto_patterns, "onto.Pattern", |p| {
+                p.id.clone()
+            })?,
+            rules: decode_dedup::<RawRule, _>(self.onto_rules, "onto.Rule", |r| r.id.clone())?,
+            pipelines: decode_dedup::<RawPipeline, _>(self.onto_pipelines, "onto.Pipeline", |p| {
+                p.id.clone()
+            })?,
+            bind_pipelines: decode_dedup::<RawBindPipeline, _>(
+                self.onto_bind_pipelines,
+                "onto.BindPipeline",
+                |b| b.id.clone(),
+            )?,
+            naming_policies: decode_dedup::<RawNamingPolicy, _>(
+                self.onto_naming_policies,
+                "onto.NamingPolicy",
+                |n| n.id.clone(),
+            )?,
+            layouts: decode_dedup::<RawLayout, _>(self.onto_layouts, "onto.Layout", |l| {
+                l.id.clone()
+            })?,
+            layout_patterns: decode_dedup::<RawLayoutPattern, _>(
+                self.onto_layout_patterns,
+                "onto.LayoutPattern",
+                |l| l.id.clone(),
+            )?,
+            realizations: decode_dedup::<RawRealization, _>(
+                self.onto_realizations,
+                "onto.Realization",
+                |r| r.id.clone(),
+            )?,
+        };
+
         Ok(CompiledDeclarations {
             entities,
             impl_binds,
             security_binds,
+            ontology,
         })
     }
 }

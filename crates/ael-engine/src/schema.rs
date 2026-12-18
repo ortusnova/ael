@@ -137,6 +137,16 @@ const ENTRIES: &[SchemaEntry] = &[
         generate: || json_schema_for::<crate::MapReport>(),
     },
     SchemaEntry {
+        name: "OntologyDiffReport",
+        cli_command: "GET /api/w/WORKSPACE/ontology-diff",
+        generate: || json_schema_for::<ael_model::OntologyDiffReport>(),
+    },
+    SchemaEntry {
+        name: "OntologyReport",
+        cli_command: "GET /api/w/WORKSPACE/ontology",
+        generate: || json_schema_for::<ael_model::OntologyReport>(),
+    },
+    SchemaEntry {
         name: "RenderedContext",
         cli_command: "GET /api/w/WORKSPACE/context/ENTITY?format=markdown",
         generate: || json_schema_for::<RenderedContext>(),
@@ -360,6 +370,8 @@ mod tests {
                 "HistoryBatch",
                 "HistoryReport",
                 "MapReport",
+                "OntologyDiffReport",
+                "OntologyReport",
                 "RenderedContext",
                 "RenderedDiff",
                 "RepoScan",

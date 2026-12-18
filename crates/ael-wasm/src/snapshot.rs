@@ -13,8 +13,8 @@ use ael_model::{
     CoverageSummary, Diagnostic, EditContract, EditContractBatch, EditContractItem,
     EffectForbidDto, Entity, EntityKey, EntityKind, FileKind, ForbidRuleDto, GitHistoryStatus,
     GitRevisions, GitState, Graph, HistoryGitProvenance, HistoryReport, MapPinStatus, MapReport,
-    OperationContractDto, OwnershipOutcome, PhaseState, RenderedContext, ShowEntityDetail,
-    SourceLoc, VerifierRef, Workspace,
+    OntologyReport, OperationContractDto, OwnershipOutcome, PhaseState, RenderedContext,
+    ShowEntityDetail, SourceLoc, VerifierRef, Workspace,
 };
 use globset::Glob;
 use serde::Serialize;
@@ -32,6 +32,7 @@ pub struct GitMetadata {
 pub struct WorkbenchBundle {
     pub graph: GraphReport,
     pub map: MapReport,
+    pub ontology: OntologyReport,
     pub check: CheckReport,
     pub scan: RepoScan,
     pub revisions: GitRevisions,
@@ -227,6 +228,7 @@ pub(crate) fn build_bundle(root: &Path, ws: &Workspace, git: GitMetadata) -> Wor
     WorkbenchBundle {
         graph: projection.graph_report(),
         map,
+        ontology: OntologyReport::from_workspace(ws),
         check: projection.check_report(),
         scan: RepoScan {
             group_by: "dir",

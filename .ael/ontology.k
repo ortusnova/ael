@@ -72,6 +72,14 @@ onto.Archetype("browser_view_module") {
     avoid = ["node_view", "fs_component"]
 }
 
+onto.Archetype("native_cli_crate") {
+    term_kind = "container"
+    applies_to_ael = ["component"]
+    extends = onto.arch_ref("thin_frontend")
+    title = "Native CLI & Daemon Binary Crate"
+    statement = "Native command-line binary and local worktree daemon wrapping `core`; unavailable in browser sandboxes."
+}
+
 onto.Archetype("dist_wrapper") {
     term_kind = "container"
     applies_to_ael = ["component"]
@@ -110,7 +118,7 @@ onto.Play(ref.component("ael_engine")) {
 # --- Thin Runtimes & Distribution Surfaces ---
 
 onto.Play(ref.component("ael_cli")) {
-    roles = [onto.arch_ref("thin_frontend")]
+    roles = [onto.arch_ref("native_cli_crate")]
     relates = [onto.Relation { verb = "wraps", target = ref.component("core") }]
 }
 
@@ -231,6 +239,7 @@ onto.Rule("ael_browser_no_native_or_node") {
             target = onto.Selector {
                 archetypes = [
                     onto.arch_ref("invisible_core"),
+                    onto.arch_ref("native_cli_crate"),
                     onto.arch_ref("native_host_dep"),
                     onto.arch_ref("compiler_runtime_dep"),
                     onto.arch_ref("dist_wrapper"),

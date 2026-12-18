@@ -155,6 +155,16 @@ export const AnchoredSymbolDto = z.strictObject({
 });
 export type AnchoredSymbolDto = z.infer<typeof AnchoredSymbolDto>;
 
+export const ArchetypeMatrixCellDto = z.strictObject({
+  from_archetype: z.string(),
+  predicate: z.string(),
+  reason: z.string(),
+  relation: z.string(),
+  rule_id: z.string(),
+  to_archetype: z.string(),
+});
+export type ArchetypeMatrixCellDto = z.infer<typeof ArchetypeMatrixCellDto>;
+
 export const AssumptionRef = z.strictObject({ id: EntityId, kind: z.literal('assumption') });
 export type AssumptionRef = z.infer<typeof AssumptionRef>;
 
@@ -939,6 +949,20 @@ export const CrossBoundaryCoChangeRow = z.strictObject({
 });
 export type CrossBoundaryCoChangeRow = z.infer<typeof CrossBoundaryCoChangeRow>;
 
+export const DatumTriadRowDto = z.strictObject({
+  append_only: z.boolean(),
+  datum_id: z.string(),
+  has_data_class: z.boolean(),
+  has_data_mapper: z.boolean(),
+  has_disk_format: z.boolean(),
+  has_wire_format: z.boolean(),
+  other_traits: z.array(z.string()),
+  override_notes: z.array(z.string()),
+  owner: z.string().nullable().optional(),
+  title: z.string(),
+});
+export type DatumTriadRowDto = z.infer<typeof DatumTriadRowDto>;
+
 export const DecisionRefDto = z.strictObject({ entity: z.string(), via: z.string() });
 export type DecisionRefDto = z.infer<typeof DecisionRefDto>;
 
@@ -985,6 +1009,17 @@ export type DepthAdvisory = z.infer<typeof DepthAdvisory>;
 
 export const DepthAdvisoryDoc = z.strictObject({ slug: z.string(), statement: z.string() });
 export type DepthAdvisoryDoc = z.infer<typeof DepthAdvisoryDoc>;
+
+export const DerivedRuleEdgeDto = z.strictObject({
+  effect: z.string(),
+  per: z.array(z.string()),
+  predicate: z.string(),
+  reason: z.string(),
+  rule_id: z.string(),
+  source_key: z.string(),
+  target_key: z.string(),
+});
+export type DerivedRuleEdgeDto = z.infer<typeof DerivedRuleEdgeDto>;
 
 export const GitRev = z.string();
 export type GitRev = z.infer<typeof GitRev>;
@@ -1329,6 +1364,13 @@ export const EditContractBatch = z.strictObject({
 });
 export type EditContractBatch = z.infer<typeof EditContractBatch>;
 
+export const EffectiveForbidEdgeDto = z.strictObject({
+  origin: z.string(),
+  source_key: z.string(),
+  target_key: z.string(),
+});
+export type EffectiveForbidEdgeDto = z.infer<typeof EffectiveForbidEdgeDto>;
+
 export const FailingForbidRow = z.strictObject({
   from: z.string(),
   samples: z.array(z.string()),
@@ -1657,6 +1699,326 @@ export const NeutralOneWayEdge = z.strictObject({
   to: z.string(),
 });
 export type NeutralOneWayEdge = z.infer<typeof NeutralOneWayEdge>;
+
+export const OntoArchetypeDto = z.strictObject({
+  applies_to_ael: z.array(z.string()),
+  avoid: z.array(z.string()),
+  default_traits: z.array(z.string()),
+  extends: z.string().nullable().optional(),
+  id: z.string(),
+  locale: z.string().nullable().optional(),
+  pack: z.string().nullable().optional(),
+  played_by: z.array(z.string()),
+  statement: z.string(),
+  term_kind: z.string(),
+  title: z.string(),
+});
+export type OntoArchetypeDto = z.infer<typeof OntoArchetypeDto>;
+
+export const OntoBoundPipelineDto = z.strictObject({
+  bindings: safeRecord(z.string()),
+  flow_id: z.string(),
+  flow_key: z.string(),
+  follows: z.string(),
+  preserves: z.array(z.string()),
+  verified_by: z.array(z.string()),
+});
+export type OntoBoundPipelineDto = z.infer<typeof OntoBoundPipelineDto>;
+
+export const OntoRelationDto = z.strictObject({
+  cardinality: z.string().nullable().optional(),
+  note: z.string().nullable().optional(),
+  target_id: z.string(),
+  target_key: z.string(),
+  target_kind: z.string(),
+  verb: z.string(),
+  via: z.string().nullable().optional(),
+});
+export type OntoRelationDto = z.infer<typeof OntoRelationDto>;
+
+export const OntoDatumDto = z.strictObject({
+  avoid: z.array(z.string()),
+  code: z.array(z.string()),
+  effective_traits: z.array(z.string()),
+  id: z.string(),
+  locale: z.string().nullable().optional(),
+  override_notes: z.array(z.string()),
+  owner: z.string().nullable().optional(),
+  patterns: z.array(z.string()),
+  relates: z.array(OntoRelationDto),
+  roles: z.array(z.string()),
+  state: z.string().nullable().optional(),
+  statement: z.string(),
+  title: z.string(),
+  traits: z.array(z.string()),
+});
+export type OntoDatumDto = z.infer<typeof OntoDatumDto>;
+
+export const OntoSlotDto = z.strictObject({
+  archetypes: z.array(z.string()),
+  asset_globs: z.array(z.string()),
+  companions: z.array(z.string()),
+  exports: z.array(z.string()),
+  forbid_annotations: z.array(z.string()),
+  forbid_imports: z.array(z.string()),
+  forbid_methods: z.array(z.string()),
+  id: z.string().nullable().optional(),
+  path_template: z.string().nullable().optional(),
+  require_annotations: z.array(z.string()),
+  symbol_templates: z.array(z.string()),
+  vocabulary: z.string(),
+});
+export type OntoSlotDto = z.infer<typeof OntoSlotDto>;
+
+export const OntoLayoutDto = z.strictObject({
+  component_id: z.string(),
+  component_key: z.string(),
+  follows: z.string().nullable().optional(),
+  forbid_paths: z.array(z.string()),
+  naming_policy: z.string().nullable().optional(),
+  public_entrypoints: z.array(z.string()),
+  slots: z.array(OntoSlotDto),
+  strict_tree: z.boolean(),
+});
+export type OntoLayoutDto = z.infer<typeof OntoLayoutDto>;
+
+export const OntoLayoutPatternDto = z.strictObject({
+  forbid_paths: z.array(z.string()),
+  id: z.string(),
+  pack: z.string().nullable().optional(),
+  public_entrypoint_templates: z.array(z.string()),
+  slots: z.array(OntoSlotDto),
+  statement: z.string(),
+  strict_tree: z.boolean(),
+  title: z.string(),
+});
+export type OntoLayoutPatternDto = z.infer<typeof OntoLayoutPatternDto>;
+
+export const OntoNamingPolicyDto = z.strictObject({
+  allow_stems: z.array(z.string()),
+  case_rules: safeRecord(z.string()),
+  check_targets: z.array(z.string()),
+  derive_from_avoid: z.boolean(),
+  forbid_stems: z.array(z.string()),
+  id: z.string(),
+  pack: z.string().nullable().optional(),
+  scope: z.array(z.string()),
+  stack: z.string(),
+  statement: z.string().nullable().optional(),
+  title: z.string().nullable().optional(),
+});
+export type OntoNamingPolicyDto = z.infer<typeof OntoNamingPolicyDto>;
+
+export const OntoPatternDto = z.strictObject({
+  applied_to: z.array(z.string()),
+  composes_traits: z.array(z.string()),
+  enforces_pipelines: z.array(z.string()),
+  enforces_rules: z.array(z.string()),
+  id: z.string(),
+  pack: z.string().nullable().optional(),
+  statement: z.string(),
+  title: z.string(),
+});
+export type OntoPatternDto = z.infer<typeof OntoPatternDto>;
+
+export const OntoPipelineStageDto = z.strictObject({
+  actor_archetype: z.string(),
+  boundary: z.string().nullable().optional(),
+  compensation: z.string().nullable().optional(),
+  consumes: z.array(z.string()),
+  guarantees: z.string().nullable().optional(),
+  id: z.string(),
+  must_co_occur: z.array(z.string()),
+  produces: z.array(z.string()),
+});
+export type OntoPipelineStageDto = z.infer<typeof OntoPipelineStageDto>;
+
+export const OntoPipelineDto = z.strictObject({
+  forbid_shortcuts: z.array(z.string()),
+  id: z.string(),
+  pack: z.string().nullable().optional(),
+  participants: safeRecord(z.string()),
+  required_verifiers: z.array(z.string()),
+  stages: z.array(OntoPipelineStageDto),
+  statement: z.string(),
+  title: z.string(),
+});
+export type OntoPipelineDto = z.infer<typeof OntoPipelineDto>;
+
+export const OntoPlayDto = z.strictObject({
+  effective_roles: z.array(z.string()),
+  patterns: z.array(z.string()),
+  relates: z.array(OntoRelationDto),
+  roles: z.array(z.string()),
+  target_id: z.string(),
+  target_key: z.string(),
+  target_kind: z.string(),
+  traits: z.array(z.string()),
+});
+export type OntoPlayDto = z.infer<typeof OntoPlayDto>;
+
+export const OntoRealizationDto = z.strictObject({
+  id: z.string(),
+  in_component: z.string().nullable().optional(),
+  slot: OntoSlotDto,
+  stack: z.string(),
+  target_archetype: z.string(),
+  when_traits: z.array(z.string()),
+});
+export type OntoRealizationDto = z.infer<typeof OntoRealizationDto>;
+
+export const OntoRuleClauseDto = z.strictObject({
+  kind: z.string(),
+  per: z.array(z.string()),
+  predicate: z.string(),
+  reason: z.string(),
+  targets: z.array(z.string()),
+  via_or_only_in: z.array(z.string()),
+});
+export type OntoRuleClauseDto = z.infer<typeof OntoRuleClauseDto>;
+
+export const OntoRuleDto = z.strictObject({
+  acyclic: z.boolean(),
+  clauses: z.array(OntoRuleClauseDto),
+  derived_edges: z.array(DerivedRuleEdgeDto),
+  for_each_archetypes: z.array(z.string()),
+  for_each_traits: z.array(z.string()),
+  id: z.string(),
+  matched_entities: z.array(z.string()),
+  pack: z.string().nullable().optional(),
+  per: z.array(z.string()),
+  severity: z.string(),
+  statement: z.string(),
+  title: z.string(),
+});
+export type OntoRuleDto = z.infer<typeof OntoRuleDto>;
+
+export const OntoSignalDto = z.strictObject({
+  avoid: z.array(z.string()),
+  id: z.string(),
+  owner: z.string().nullable().optional(),
+  patterns: z.array(z.string()),
+  payload: z.string().nullable().optional(),
+  relates: z.array(OntoRelationDto),
+  roles: z.array(z.string()),
+  statement: z.string(),
+  title: z.string(),
+  traits: z.array(z.string()),
+});
+export type OntoSignalDto = z.infer<typeof OntoSignalDto>;
+
+export const OntoTermDto = z.strictObject({
+  avoid: z.array(z.string()),
+  derived_avoid_stems: z.array(z.string()),
+  description: z.string().nullable().optional(),
+  id: z.string(),
+  locale: z.string().nullable().optional(),
+  origin: z.string(),
+  pack: z.string().nullable().optional(),
+  scope: z.array(z.string()),
+  statement: z.string(),
+  term_kind: z.string(),
+  title: z.string(),
+});
+export type OntoTermDto = z.infer<typeof OntoTermDto>;
+
+export const OntoTraitDto = z.strictObject({
+  applies_to: z.array(z.string()),
+  id: z.string(),
+  implies: z.array(z.string()),
+  pack: z.string().nullable().optional(),
+  requires: z.array(z.string()),
+  statement: z.string(),
+  title: z.string(),
+});
+export type OntoTraitDto = z.infer<typeof OntoTraitDto>;
+
+export const OntoUnitDto = z.strictObject({
+  avoid: z.array(z.string()),
+  code: z.array(z.string()),
+  id: z.string(),
+  in_component: z.string(),
+  operations: z.array(z.string()),
+  patterns: z.array(z.string()),
+  preserves: z.array(z.string()),
+  relates: z.array(OntoRelationDto),
+  roles: z.array(z.string()),
+  statement: z.string(),
+  title: z.string(),
+  traits: z.array(z.string()),
+  verified_by: z.array(z.string()),
+});
+export type OntoUnitDto = z.infer<typeof OntoUnitDto>;
+
+export const OntologyDiffEntryDto = z.strictObject({
+  change: z.string(),
+  detail: z.string().nullable().optional(),
+  id: z.string(),
+  kind: z.string(),
+  title: z.string(),
+});
+export type OntologyDiffEntryDto = z.infer<typeof OntologyDiffEntryDto>;
+
+export const RehomedForbidDto = z.strictObject({
+  from_origin: z.string(),
+  reason: z.string(),
+  source_key: z.string(),
+  target_key: z.string(),
+  to_rule_id: z.string(),
+});
+export type RehomedForbidDto = z.infer<typeof RehomedForbidDto>;
+
+export const OntologyDiffReport = z.strictObject({
+  added_effective_forbids: z.array(EffectiveForbidEdgeDto),
+  base_explicit_forbids: z
+    .number()
+    .min(0)
+    .max(18446744073709552000)
+    .refine(Number.isInteger, 'Expected an integer'),
+  base_rule_derived_forbids: z
+    .number()
+    .min(0)
+    .max(18446744073709552000)
+    .refine(Number.isInteger, 'Expected an integer'),
+  dropped_effective_forbids: z.array(EffectiveForbidEdgeDto),
+  entries: z.array(OntologyDiffEntryDto),
+  has_changes: z.boolean(),
+  head_explicit_forbids: z
+    .number()
+    .min(0)
+    .max(18446744073709552000)
+    .refine(Number.isInteger, 'Expected an integer'),
+  head_rule_derived_forbids: z
+    .number()
+    .min(0)
+    .max(18446744073709552000)
+    .refine(Number.isInteger, 'Expected an integer'),
+  rehomed_forbids: z.array(RehomedForbidDto),
+});
+export type OntologyDiffReport = z.infer<typeof OntologyDiffReport>;
+
+export const OntologyReport = z.strictObject({
+  archetype_matrix: z.array(ArchetypeMatrixCellDto),
+  archetypes: z.array(OntoArchetypeDto),
+  bound_pipelines: z.array(OntoBoundPipelineDto),
+  datums: z.array(OntoDatumDto),
+  derived_edges: z.array(DerivedRuleEdgeDto),
+  has_data: z.boolean(),
+  layout_patterns: z.array(OntoLayoutPatternDto),
+  layouts: z.array(OntoLayoutDto),
+  naming_policies: z.array(OntoNamingPolicyDto),
+  patterns: z.array(OntoPatternDto),
+  pipelines: z.array(OntoPipelineDto),
+  plays: z.array(OntoPlayDto),
+  realizations: z.array(OntoRealizationDto),
+  rules: z.array(OntoRuleDto),
+  signals: z.array(OntoSignalDto),
+  terms: z.array(OntoTermDto),
+  traits: z.array(OntoTraitDto),
+  triad_matrix: z.array(DatumTriadRowDto),
+  units: z.array(OntoUnitDto),
+});
+export type OntologyReport = z.infer<typeof OntologyReport>;
 
 export const PagedSection_BuildUnit = z.strictObject({
   items: z.array(BuildUnit),

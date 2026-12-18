@@ -6024,6 +6024,1420 @@
     "title": "MapReport",
     "type": "object"
   },
+  "OntologyDiffReport": {
+    "$defs": {
+      "EffectiveForbidEdgeDto": {
+        "additionalProperties": false,
+        "properties": {
+          "origin": {
+            "description": "`\"explicit\"` or `\"rule.<rule_id>\"`",
+            "type": "string"
+          },
+          "source_key": {
+            "type": "string"
+          },
+          "target_key": {
+            "type": "string"
+          }
+        },
+        "required": ["source_key", "target_key", "origin"],
+        "type": "object"
+      },
+      "OntologyDiffEntryDto": {
+        "additionalProperties": false,
+        "properties": {
+          "change": {
+            "description": "`\"added\" | \"removed\" | \"amended\"`",
+            "type": "string"
+          },
+          "detail": {
+            "type": ["string", "null"]
+          },
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "description": "`\"term\" | \"archetype\" | \"datum\" | \"unit\" | \"signal\" | \"rule\" | \"pipeline\" | \"layout\" | \"naming_policy\" | \"play\"`",
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": ["change", "kind", "id", "title"],
+        "type": "object"
+      },
+      "RehomedForbidDto": {
+        "additionalProperties": false,
+        "properties": {
+          "from_origin": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "source_key": {
+            "type": "string"
+          },
+          "target_key": {
+            "type": "string"
+          },
+          "to_rule_id": {
+            "type": "string"
+          }
+        },
+        "required": ["source_key", "target_key", "from_origin", "to_rule_id", "reason"],
+        "type": "object"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "properties": {
+      "added_effective_forbids": {
+        "items": {
+          "$ref": "#/$defs/EffectiveForbidEdgeDto"
+        },
+        "type": "array"
+      },
+      "base_explicit_forbids": {
+        "format": "uint",
+        "maximum": 18446744073709551615,
+        "minimum": 0,
+        "type": "integer"
+      },
+      "base_rule_derived_forbids": {
+        "format": "uint",
+        "maximum": 18446744073709551615,
+        "minimum": 0,
+        "type": "integer"
+      },
+      "dropped_effective_forbids": {
+        "items": {
+          "$ref": "#/$defs/EffectiveForbidEdgeDto"
+        },
+        "type": "array"
+      },
+      "entries": {
+        "items": {
+          "$ref": "#/$defs/OntologyDiffEntryDto"
+        },
+        "type": "array"
+      },
+      "has_changes": {
+        "type": "boolean"
+      },
+      "head_explicit_forbids": {
+        "format": "uint",
+        "maximum": 18446744073709551615,
+        "minimum": 0,
+        "type": "integer"
+      },
+      "head_rule_derived_forbids": {
+        "format": "uint",
+        "maximum": 18446744073709551615,
+        "minimum": 0,
+        "type": "integer"
+      },
+      "rehomed_forbids": {
+        "items": {
+          "$ref": "#/$defs/RehomedForbidDto"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "has_changes",
+      "base_explicit_forbids",
+      "head_explicit_forbids",
+      "base_rule_derived_forbids",
+      "head_rule_derived_forbids",
+      "rehomed_forbids",
+      "dropped_effective_forbids",
+      "added_effective_forbids",
+      "entries"
+    ],
+    "title": "OntologyDiffReport",
+    "type": "object"
+  },
+  "OntologyReport": {
+    "$defs": {
+      "ArchetypeMatrixCellDto": {
+        "additionalProperties": false,
+        "properties": {
+          "from_archetype": {
+            "type": "string"
+          },
+          "predicate": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "relation": {
+            "description": "`\"forbid\" | \"allow\" | \"exclusive\" | \"require\"`",
+            "type": "string"
+          },
+          "rule_id": {
+            "type": "string"
+          },
+          "to_archetype": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "from_archetype",
+          "to_archetype",
+          "relation",
+          "predicate",
+          "rule_id",
+          "reason"
+        ],
+        "type": "object"
+      },
+      "DatumTriadRowDto": {
+        "additionalProperties": false,
+        "properties": {
+          "append_only": {
+            "type": "boolean"
+          },
+          "datum_id": {
+            "type": "string"
+          },
+          "has_data_class": {
+            "type": "boolean"
+          },
+          "has_data_mapper": {
+            "type": "boolean"
+          },
+          "has_disk_format": {
+            "type": "boolean"
+          },
+          "has_wire_format": {
+            "type": "boolean"
+          },
+          "other_traits": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "override_notes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "owner": {
+            "type": ["string", "null"]
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "datum_id",
+          "title",
+          "has_data_class",
+          "has_wire_format",
+          "has_disk_format",
+          "has_data_mapper",
+          "append_only",
+          "other_traits",
+          "override_notes"
+        ],
+        "type": "object"
+      },
+      "DerivedRuleEdgeDto": {
+        "additionalProperties": false,
+        "properties": {
+          "effect": {
+            "description": "`\"forbid\" | \"allow\" | \"exclusive_forbid\"`",
+            "type": "string"
+          },
+          "per": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "predicate": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "rule_id": {
+            "type": "string"
+          },
+          "source_key": {
+            "type": "string"
+          },
+          "target_key": {
+            "type": "string"
+          }
+        },
+        "required": ["rule_id", "source_key", "target_key", "predicate", "effect", "reason", "per"],
+        "type": "object"
+      },
+      "OntoArchetypeDto": {
+        "additionalProperties": false,
+        "properties": {
+          "applies_to_ael": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "avoid": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "default_traits": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "extends": {
+            "type": ["string", "null"]
+          },
+          "id": {
+            "type": "string"
+          },
+          "locale": {
+            "type": ["string", "null"]
+          },
+          "pack": {
+            "type": ["string", "null"]
+          },
+          "played_by": {
+            "description": "Core AEL entity keys (e.g. `component.ael_model`) and ontology units playing this archetype.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "statement": {
+            "type": "string"
+          },
+          "term_kind": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "term_kind",
+          "title",
+          "statement",
+          "avoid",
+          "applies_to_ael",
+          "default_traits",
+          "played_by"
+        ],
+        "type": "object"
+      },
+      "OntoBoundPipelineDto": {
+        "additionalProperties": false,
+        "properties": {
+          "bindings": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "flow_id": {
+            "type": "string"
+          },
+          "flow_key": {
+            "type": "string"
+          },
+          "follows": {
+            "type": "string"
+          },
+          "preserves": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "verified_by": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": ["flow_key", "flow_id", "follows", "bindings", "preserves", "verified_by"],
+        "type": "object"
+      },
+      "OntoDatumDto": {
+        "additionalProperties": false,
+        "properties": {
+          "avoid": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "code": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "effective_traits": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "locale": {
+            "type": ["string", "null"]
+          },
+          "override_notes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "owner": {
+            "type": ["string", "null"]
+          },
+          "patterns": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "relates": {
+            "items": {
+              "$ref": "#/$defs/OntoRelationDto"
+            },
+            "type": "array"
+          },
+          "roles": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "state": {
+            "type": ["string", "null"]
+          },
+          "statement": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "traits": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "statement",
+          "avoid",
+          "roles",
+          "traits",
+          "effective_traits",
+          "patterns",
+          "relates",
+          "code",
+          "override_notes"
+        ],
+        "type": "object"
+      },
+      "OntoLayoutDto": {
+        "additionalProperties": false,
+        "properties": {
+          "component_id": {
+            "type": "string"
+          },
+          "component_key": {
+            "type": "string"
+          },
+          "follows": {
+            "type": ["string", "null"]
+          },
+          "forbid_paths": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "naming_policy": {
+            "type": ["string", "null"]
+          },
+          "public_entrypoints": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "slots": {
+            "items": {
+              "$ref": "#/$defs/OntoSlotDto"
+            },
+            "type": "array"
+          },
+          "strict_tree": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "component_key",
+          "component_id",
+          "strict_tree",
+          "forbid_paths",
+          "public_entrypoints",
+          "slots"
+        ],
+        "type": "object"
+      },
+      "OntoLayoutPatternDto": {
+        "additionalProperties": false,
+        "properties": {
+          "forbid_paths": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "pack": {
+            "type": ["string", "null"]
+          },
+          "public_entrypoint_templates": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "slots": {
+            "items": {
+              "$ref": "#/$defs/OntoSlotDto"
+            },
+            "type": "array"
+          },
+          "statement": {
+            "type": "string"
+          },
+          "strict_tree": {
+            "type": "boolean"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "statement",
+          "strict_tree",
+          "forbid_paths",
+          "public_entrypoint_templates",
+          "slots"
+        ],
+        "type": "object"
+      },
+      "OntoNamingPolicyDto": {
+        "additionalProperties": false,
+        "properties": {
+          "allow_stems": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "case_rules": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "check_targets": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "derive_from_avoid": {
+            "type": "boolean"
+          },
+          "forbid_stems": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "pack": {
+            "type": ["string", "null"]
+          },
+          "scope": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "stack": {
+            "type": "string"
+          },
+          "statement": {
+            "type": ["string", "null"]
+          },
+          "title": {
+            "type": ["string", "null"]
+          }
+        },
+        "required": [
+          "id",
+          "stack",
+          "derive_from_avoid",
+          "check_targets",
+          "scope",
+          "allow_stems",
+          "forbid_stems",
+          "case_rules"
+        ],
+        "type": "object"
+      },
+      "OntoPatternDto": {
+        "additionalProperties": false,
+        "properties": {
+          "applied_to": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "composes_traits": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "enforces_pipelines": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "enforces_rules": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "pack": {
+            "type": ["string", "null"]
+          },
+          "statement": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "statement",
+          "composes_traits",
+          "enforces_rules",
+          "enforces_pipelines",
+          "applied_to"
+        ],
+        "type": "object"
+      },
+      "OntoPipelineDto": {
+        "additionalProperties": false,
+        "properties": {
+          "forbid_shortcuts": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "pack": {
+            "type": ["string", "null"]
+          },
+          "participants": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "required_verifiers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "stages": {
+            "items": {
+              "$ref": "#/$defs/OntoPipelineStageDto"
+            },
+            "type": "array"
+          },
+          "statement": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "statement",
+          "participants",
+          "stages",
+          "forbid_shortcuts",
+          "required_verifiers"
+        ],
+        "type": "object"
+      },
+      "OntoPipelineStageDto": {
+        "additionalProperties": false,
+        "properties": {
+          "actor_archetype": {
+            "type": "string"
+          },
+          "boundary": {
+            "type": ["string", "null"]
+          },
+          "compensation": {
+            "type": ["string", "null"]
+          },
+          "consumes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "guarantees": {
+            "type": ["string", "null"]
+          },
+          "id": {
+            "type": "string"
+          },
+          "must_co_occur": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "produces": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": ["id", "actor_archetype", "consumes", "produces", "must_co_occur"],
+        "type": "object"
+      },
+      "OntoPlayDto": {
+        "additionalProperties": false,
+        "properties": {
+          "effective_roles": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "patterns": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "relates": {
+            "items": {
+              "$ref": "#/$defs/OntoRelationDto"
+            },
+            "type": "array"
+          },
+          "roles": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "target_id": {
+            "type": "string"
+          },
+          "target_key": {
+            "type": "string"
+          },
+          "target_kind": {
+            "type": "string"
+          },
+          "traits": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "target_key",
+          "target_kind",
+          "target_id",
+          "roles",
+          "effective_roles",
+          "traits",
+          "patterns",
+          "relates"
+        ],
+        "type": "object"
+      },
+      "OntoRealizationDto": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "in_component": {
+            "type": ["string", "null"]
+          },
+          "slot": {
+            "$ref": "#/$defs/OntoSlotDto"
+          },
+          "stack": {
+            "type": "string"
+          },
+          "target_archetype": {
+            "type": "string"
+          },
+          "when_traits": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": ["id", "stack", "target_archetype", "when_traits", "slot"],
+        "type": "object"
+      },
+      "OntoRelationDto": {
+        "additionalProperties": false,
+        "properties": {
+          "cardinality": {
+            "type": ["string", "null"]
+          },
+          "note": {
+            "type": ["string", "null"]
+          },
+          "target_id": {
+            "type": "string"
+          },
+          "target_key": {
+            "type": "string"
+          },
+          "target_kind": {
+            "type": "string"
+          },
+          "verb": {
+            "type": "string"
+          },
+          "via": {
+            "type": ["string", "null"]
+          }
+        },
+        "required": ["verb", "target_kind", "target_id", "target_key"],
+        "type": "object"
+      },
+      "OntoRuleClauseDto": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "description": "`\"requires\" | \"allows\" | \"forbids\" | \"must_route_through\" | \"exclusive\" | \"acyclic\"`",
+            "type": "string"
+          },
+          "per": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "predicate": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "targets": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "via_or_only_in": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": ["kind", "predicate", "targets", "via_or_only_in", "reason", "per"],
+        "type": "object"
+      },
+      "OntoRuleDto": {
+        "additionalProperties": false,
+        "properties": {
+          "acyclic": {
+            "type": "boolean"
+          },
+          "clauses": {
+            "items": {
+              "$ref": "#/$defs/OntoRuleClauseDto"
+            },
+            "type": "array"
+          },
+          "derived_edges": {
+            "items": {
+              "$ref": "#/$defs/DerivedRuleEdgeDto"
+            },
+            "type": "array"
+          },
+          "for_each_archetypes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "for_each_traits": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "matched_entities": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "pack": {
+            "type": ["string", "null"]
+          },
+          "per": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "severity": {
+            "type": "string"
+          },
+          "statement": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "statement",
+          "severity",
+          "per",
+          "for_each_archetypes",
+          "for_each_traits",
+          "matched_entities",
+          "clauses",
+          "derived_edges",
+          "acyclic"
+        ],
+        "type": "object"
+      },
+      "OntoSignalDto": {
+        "additionalProperties": false,
+        "properties": {
+          "avoid": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "owner": {
+            "type": ["string", "null"]
+          },
+          "patterns": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "payload": {
+            "type": ["string", "null"]
+          },
+          "relates": {
+            "items": {
+              "$ref": "#/$defs/OntoRelationDto"
+            },
+            "type": "array"
+          },
+          "roles": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "statement": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "traits": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": ["id", "title", "statement", "avoid", "roles", "traits", "patterns", "relates"],
+        "type": "object"
+      },
+      "OntoSlotDto": {
+        "additionalProperties": false,
+        "properties": {
+          "archetypes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "asset_globs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "companions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "exports": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "forbid_annotations": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "forbid_imports": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "forbid_methods": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "id": {
+            "type": ["string", "null"]
+          },
+          "path_template": {
+            "type": ["string", "null"]
+          },
+          "require_annotations": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "symbol_templates": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "vocabulary": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "archetypes",
+          "symbol_templates",
+          "exports",
+          "vocabulary",
+          "companions",
+          "asset_globs",
+          "require_annotations",
+          "forbid_annotations",
+          "forbid_methods",
+          "forbid_imports"
+        ],
+        "type": "object"
+      },
+      "OntoTermDto": {
+        "additionalProperties": false,
+        "properties": {
+          "avoid": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "derived_avoid_stems": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "description": {
+            "type": ["string", "null"]
+          },
+          "id": {
+            "type": "string"
+          },
+          "locale": {
+            "type": ["string", "null"]
+          },
+          "origin": {
+            "description": "`\"term\" | \"archetype\" | \"datum\" | \"unit\" | \"signal\"`",
+            "type": "string"
+          },
+          "pack": {
+            "type": ["string", "null"]
+          },
+          "scope": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "statement": {
+            "type": "string"
+          },
+          "term_kind": {
+            "description": "`\"concept\" | \"container\" | \"data\" | \"behavior\" | \"contract\" | \"signal\"`",
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "origin",
+          "term_kind",
+          "title",
+          "statement",
+          "avoid",
+          "derived_avoid_stems",
+          "scope"
+        ],
+        "type": "object"
+      },
+      "OntoTraitDto": {
+        "additionalProperties": false,
+        "properties": {
+          "applies_to": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "implies": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "pack": {
+            "type": ["string", "null"]
+          },
+          "requires": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "statement": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": ["id", "title", "statement", "applies_to", "implies", "requires"],
+        "type": "object"
+      },
+      "OntoUnitDto": {
+        "additionalProperties": false,
+        "properties": {
+          "avoid": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "code": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "in_component": {
+            "type": "string"
+          },
+          "operations": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "patterns": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "preserves": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "relates": {
+            "items": {
+              "$ref": "#/$defs/OntoRelationDto"
+            },
+            "type": "array"
+          },
+          "roles": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "statement": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "traits": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "verified_by": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "statement",
+          "avoid",
+          "in_component",
+          "roles",
+          "traits",
+          "patterns",
+          "relates",
+          "operations",
+          "preserves",
+          "code",
+          "verified_by"
+        ],
+        "type": "object"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "Complete Workbench report for Path 1 Ontology, Style Packs, Rules, Pipelines, and Layouts.",
+    "properties": {
+      "archetype_matrix": {
+        "items": {
+          "$ref": "#/$defs/ArchetypeMatrixCellDto"
+        },
+        "type": "array"
+      },
+      "archetypes": {
+        "items": {
+          "$ref": "#/$defs/OntoArchetypeDto"
+        },
+        "type": "array"
+      },
+      "bound_pipelines": {
+        "items": {
+          "$ref": "#/$defs/OntoBoundPipelineDto"
+        },
+        "type": "array"
+      },
+      "datums": {
+        "items": {
+          "$ref": "#/$defs/OntoDatumDto"
+        },
+        "type": "array"
+      },
+      "derived_edges": {
+        "items": {
+          "$ref": "#/$defs/DerivedRuleEdgeDto"
+        },
+        "type": "array"
+      },
+      "has_data": {
+        "type": "boolean"
+      },
+      "layout_patterns": {
+        "items": {
+          "$ref": "#/$defs/OntoLayoutPatternDto"
+        },
+        "type": "array"
+      },
+      "layouts": {
+        "items": {
+          "$ref": "#/$defs/OntoLayoutDto"
+        },
+        "type": "array"
+      },
+      "naming_policies": {
+        "items": {
+          "$ref": "#/$defs/OntoNamingPolicyDto"
+        },
+        "type": "array"
+      },
+      "patterns": {
+        "items": {
+          "$ref": "#/$defs/OntoPatternDto"
+        },
+        "type": "array"
+      },
+      "pipelines": {
+        "items": {
+          "$ref": "#/$defs/OntoPipelineDto"
+        },
+        "type": "array"
+      },
+      "plays": {
+        "items": {
+          "$ref": "#/$defs/OntoPlayDto"
+        },
+        "type": "array"
+      },
+      "realizations": {
+        "items": {
+          "$ref": "#/$defs/OntoRealizationDto"
+        },
+        "type": "array"
+      },
+      "rules": {
+        "items": {
+          "$ref": "#/$defs/OntoRuleDto"
+        },
+        "type": "array"
+      },
+      "signals": {
+        "items": {
+          "$ref": "#/$defs/OntoSignalDto"
+        },
+        "type": "array"
+      },
+      "terms": {
+        "items": {
+          "$ref": "#/$defs/OntoTermDto"
+        },
+        "type": "array"
+      },
+      "traits": {
+        "items": {
+          "$ref": "#/$defs/OntoTraitDto"
+        },
+        "type": "array"
+      },
+      "triad_matrix": {
+        "items": {
+          "$ref": "#/$defs/DatumTriadRowDto"
+        },
+        "type": "array"
+      },
+      "units": {
+        "items": {
+          "$ref": "#/$defs/OntoUnitDto"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "has_data",
+      "terms",
+      "archetypes",
+      "traits",
+      "plays",
+      "datums",
+      "triad_matrix",
+      "units",
+      "signals",
+      "patterns",
+      "rules",
+      "derived_edges",
+      "archetype_matrix",
+      "pipelines",
+      "bound_pipelines",
+      "naming_policies",
+      "layouts",
+      "layout_patterns",
+      "realizations"
+    ],
+    "title": "OntologyReport",
+    "type": "object"
+  },
   "RenderedContext": {
     "$defs": {
       "AssumptionRef": {

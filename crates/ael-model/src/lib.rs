@@ -5,6 +5,7 @@ pub mod diagnostics;
 pub mod diff;
 pub mod entity;
 pub mod graph;
+pub mod ontology;
 pub mod pin;
 pub mod rule;
 mod rules;
@@ -30,6 +31,14 @@ pub use entity::{
 pub use graph::{
     ConfigGateSpec, Edge, EdgeRel, ForbiddenOrigin, Graph, OpTransitiveClosure, ParsedBound,
     ParsedTradeoff, ResolveEntityError,
+};
+pub use ontology::{
+    ArchetypeMatrixCellDto, DatumTriadRowDto, DerivedRuleEdgeDto, EffectiveForbidEdgeDto,
+    OntoArchetypeDto, OntoBoundPipelineDto, OntoDatumDto, OntoLayoutDto, OntoLayoutPatternDto,
+    OntoNamingPolicyDto, OntoPatternDto, OntoPipelineDto, OntoPipelineStageDto, OntoPlayDto,
+    OntoRealizationDto, OntoRelationDto, OntoRuleClauseDto, OntoRuleDto, OntoSignalDto,
+    OntoSlotDto, OntoTermDto, OntoTraitDto, OntoUnitDto, OntologyDiffEntryDto, OntologyDiffReport,
+    OntologyModel, OntologyReport, RehomedForbidDto, derive_avoid_stems,
 };
 pub use pin::{Pinfile, PinnedEntity, PinnedFile, PinnedLabel, PinnedSignature, PinnedSymbol};
 pub use rule::{Rule, RuleCategory};

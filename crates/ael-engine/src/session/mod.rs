@@ -567,6 +567,59 @@ impl Engine {
 
     /// Build the [`crate::map::MapReport`] from the compiled spec without scanning source files.
     ///
+    /// Project the additive Path 1 ontology, style packs, quantified rules, pipelines, and layouts.
+    ///
+    /// # Errors
+    /// Returns an error if `.ael/` is missing or fails to compile.
+    pub fn ontology(&mut self) -> EngineResult<ael_model::OntologyReport> {
+        let ws = self
+            .live
+            .ensure_workspace(&self.config.repo_root, &self.ael_dir)?;
+        Ok(ael_model::OntologyReport::from_workspace(ws))
+    }
+
+    /// Compare effective boundaries (`explicit Component.forbids ∪ onto.Rule derived forbids`)
+    /// and ontology declarations between `base` and `head`.
+    ///
+    /// # Errors
+    /// Returns an error if Git export or KCL compilation fails.
+    pub fn ontology_diff(
+        &mut self,
+        base: &GitRev,
+        head: &DiffTarget,
+    ) -> EngineResult<ael_model::OntologyDiffReport> {
+        let git = GitRepo::new(&self.config.repo_root);
+        if matches!(head, DiffTarget::Worktree) {
+            let _ = self.live.refresh_spec(&self.config.repo_root, &self.ael_dir);
+        }
+        let base_oid = git.resolve_rev(base).map_err(revision_lookup_error)?;
+        let head_oid = match head {
+            DiffTarget::Revision(rev) => Some(git.resolve_rev(rev).map_err(revision_lookup_error)?),
+            DiffTarget::Worktree => None,
+        };
+        self.git_cache
+            .ensure_workspace(&self.config.repo_root, &base_oid)
+            .map_err(EngineError::Git)?;
+        if let Some(oid) = head_oid.as_deref() {
+            self.git_cache
+                .ensure_workspace(&self.config.repo_root, oid)
+                .map_err(EngineError::Git)?;
+        }
+        let base_ws = self
+            .git_cache
+            .workspace(&base_oid)
+            .expect("base workspace loaded");
+        let empty = Workspace::default();
+        let head_ws = match head_oid.as_deref() {
+            Some(oid) => self
+                .git_cache
+                .workspace(oid)
+                .expect("head workspace loaded"),
+            None => self.live.workspace().unwrap_or(&empty),
+        };
+        Ok(ael_model::OntologyDiffReport::between(base_ws, head_ws))
+    }
+
     /// # Errors
     /// Returns an error if `.ael/` is missing or fails to compile.
     pub fn map(&mut self) -> EngineResult<crate::map::MapReport> {

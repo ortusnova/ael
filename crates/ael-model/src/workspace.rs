@@ -12,6 +12,7 @@ use serde_with::{DefaultOnNull, DeserializeFromStr, SerializeDisplay, serde_as};
 use crate::diagnostics::{Diagnostic, Severity, SourceLoc};
 use crate::entity::{EntityKey, PackId};
 use crate::graph::Graph;
+use crate::ontology::OntologyModel;
 use crate::rule::Rule;
 
 fn default_base() -> String {
@@ -139,6 +140,8 @@ pub struct Workspace {
     pub ignore: Vec<String>,
     /// Optional repo-relative non-AST asset globs from `[ael]` in `.ael/kcl.mod` that must be owned by a component.
     pub track_assets: Vec<String>,
+    /// Additive Path 1 ontology, style packs, quantified rules, pipelines, and layouts (empty when unused).
+    pub ontology: OntologyModel,
 }
 
 impl Workspace {
@@ -151,6 +154,7 @@ impl Workspace {
             packs: BTreeSet::new(),
             ignore: Vec::new(),
             track_assets: Vec::new(),
+            ontology: OntologyModel::default(),
         }
     }
 

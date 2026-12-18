@@ -282,6 +282,8 @@ fn api_router() -> Router<Arc<DaemonState>> {
         .route("/api/workspaces", get_only(api_workspaces))
         .route("/api/w/{ws}/graph", get_only(api_graph))
         .route("/api/w/{ws}/map", get_only(api_map))
+        .route("/api/w/{ws}/ontology", get_only(api_ontology))
+        .route("/api/w/{ws}/ontology-diff", get_only(api_ontology_diff))
         .route("/api/w/{ws}/contract", get_only(api_contract))
         .route("/api/w/{ws}/scan", get_only(api_scan))
         .route("/api/w/{ws}/check", get_only(api_check))
@@ -381,6 +383,29 @@ async fn api_map(
 ) -> Result<Response, ApiRejection> {
     let (root, map) = state.run_engine(&ws, Engine::map).await?;
     Ok(relativized_json_response(&map, &root))
+}
+
+async fn api_ontology(
+    State(state): State<Arc<DaemonState>>,
+    AxumPath(ws): AxumPath<String>,
+) -> Result<Response, ApiRejection> {
+    let (root, report) = state.run_engine(&ws, Engine::ontology).await?;
+    Ok(relativized_json_response(&report, &root))
+}
+
+async fn api_ontology_diff(
+    State(state): State<Arc<DaemonState>>,
+    AxumPath(ws): AxumPath<String>,
+    Query(params): Query<HashMap<String, String>>,
+) -> Result<Response, ApiRejection> {
+    let a = parse_revision(params.get("a").map(String::as_str))?;
+    let b = parse_revision(params.get("b").map(String::as_str))?;
+    let base = a.unwrap_or_else(GitRev::head);
+    let head = b.map_or(DiffTarget::Worktree, DiffTarget::Revision);
+    let (root, report) = state
+        .run_engine(&ws, move |engine| engine.ontology_diff(&base, &head))
+        .await?;
+    Ok(relativized_json_response(&report, &root))
 }
 
 async fn api_contract(
