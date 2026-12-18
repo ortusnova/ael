@@ -6,7 +6,13 @@ version = "0.1.0"
 [dependencies]
 ael = { path = ".gen/ael" }
 packs = { path = ".gen/packs" }
+onto = { path = ".vendor/kernel" }
+arch_packs = { path = ".vendor/packs" }
 
 [ael]
 # Repository-relative globs excluded from source indexing.
-ignore = ["ui/src/ael/schema.generated.ts", "crates/ael-testkit/fixtures/**"]
+ignore = [
+    "ui/src/ael/schema.generated.ts",
+    "crates/ael-testkit/fixtures/**",
+    "prototypes/**",
+]

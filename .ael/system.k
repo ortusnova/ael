@@ -2,6 +2,11 @@ import ael
 import ael.impl
 import ael.ref
 
+# NOTE: All 22 component-level `ael.Forbid(...)` edges previously hand-repeated across
+# `ael_model`, `ael_ast`, `ael_kcl`, `ael_engine`, `ael_wasm`, and `workbench` have been
+# factored out into 5 quantified, decision-backed `onto.Rule`s + `onto.Play` role
+# attachments in `.ael/ontology.k`.
+
 ael.Component("core") {
     title = "Verification core"
     statement = "Combines the shared semantic model, workspace compiler and source index behind a repository session."
@@ -12,14 +17,6 @@ ael.Component("ael_model") {
     statement = "Defines typed entities, graph relations, diagnostics and the report types shared across runtimes."
     parent = ref.component("core")
     satisfies = [ref.requirement("deterministic_verification")]
-    forbids = [
-        ael.Forbid(ref.component("ael_kcl")) {per = [ref.decision("six_crate_workspace")]}
-        ael.Forbid(ref.component("ael_ast")) {per = [ref.decision("six_crate_workspace")]}
-        ael.Forbid(ref.component("ael_engine")) {per = [ref.decision("six_crate_workspace")]}
-        ael.Forbid(ref.component("ael_cli")) {per = [ref.decision("six_crate_workspace")]}
-        ael.Forbid(ref.component("gix")) {per = [ref.decision("six_crate_workspace")]}
-        ael.Forbid(ref.component("kcl_runner")) {per = [ref.decision("six_crate_workspace")]}
-    ]
 }
 
 impl.Bind(ref.component("ael_model")) {
@@ -33,12 +30,6 @@ ael.Component("ael_ast") {
     uses = [
         ref.component("gix")
         ref.component("tree_sitter")
-    ]
-    forbids = [
-        ael.Forbid(ref.component("ael_model")) {per = [ref.decision("neutral_index")]}
-        ael.Forbid(ref.component("ael_kcl")) {per = [ref.decision("neutral_index")]}
-        ael.Forbid(ref.component("ael_engine")) {per = [ref.decision("neutral_index")]}
-        ael.Forbid(ref.component("kcl_runner")) {per = [ref.decision("neutral_index")]}
     ]
 }
 
@@ -54,12 +45,6 @@ ael.Component("ael_kcl") {
     uses = [
         ref.component("ael_model")
         ref.component("kcl_runner")
-    ]
-    forbids = [
-        ael.Forbid(ref.component("ael_engine")) {per = [ref.decision("portable_projection")]}
-        ael.Forbid(ref.component("ael_ast")) {per = [ref.decision("portable_projection")]}
-        ael.Forbid(ref.component("gix")) {per = [ref.decision("portable_projection")]}
-        ael.Forbid(ref.component("tree_sitter")) {per = [ref.decision("portable_projection")]}
     ]
 }
 
@@ -78,9 +63,6 @@ ael.Component("ael_engine") {
         ref.component("ael_ast")
         ref.component("gix")
         ael.Use(ref.component("ael_testkit")) {purpose = "Builds isolated middleware repositories in contract tests only."}
-    ]
-    forbids = [
-        ael.Forbid(ref.component("ael_cli")) {per = [ref.decision("six_crate_workspace")]}
     ]
 }
 
@@ -118,12 +100,6 @@ ael.Component("ael_wasm") {
         ref.component("ael_kcl")
         ref.component("ael_model")
     ]
-    forbids = [
-        ael.Forbid(ref.component("ael_engine")) {per = [ref.decision("portable_projection")]}
-        ael.Forbid(ref.component("ael_ast")) {per = [ref.decision("portable_projection")]}
-        ael.Forbid(ref.component("gix")) {per = [ref.decision("portable_projection")]}
-        ael.Forbid(ref.component("tree_sitter")) {per = [ref.decision("portable_projection")]}
-    ]
 }
 
 impl.Bind(ref.component("ael_wasm")) {
@@ -145,15 +121,6 @@ ael.Component("workbench") {
     statement = "Coordinates navigation, workspace selection, perspectives and overlays for people exploring a specification."
     satisfies = [ref.requirement("explore_workspace")]
     preserves = [ref.invariant("selection_survives_navigation")]
-    forbids = [
-        ael.Forbid(ref.component("core")) {per = [ref.decision("browser_report_boundary")]}
-        ael.Forbid(ref.component("ael_cli")) {per = [ref.decision("browser_report_boundary")]}
-        ael.Forbid(ref.component("gix")) {per = [ref.decision("browser_report_boundary")]}
-        ael.Forbid(ref.component("tree_sitter")) {per = [ref.decision("browser_report_boundary")]}
-        ael.Forbid(ref.component("kcl_runner")) {per = [ref.decision("browser_report_boundary")]}
-        ael.Forbid(ref.component("node_fs")) {per = [ref.decision("browser_report_boundary")]}
-        ael.Forbid(ref.component("node_processes")) {per = [ref.decision("browser_report_boundary")]}
-    ]
     uses = [
         ref.component("workspace_data")
         ref.component("reader")
