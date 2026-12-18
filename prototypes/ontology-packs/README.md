@@ -23,7 +23,7 @@ This prototype adds the missing **vocabulary + type-level pattern/rule layer** o
 | Fine-grained domain model (what AEL core omits) | `packs.data` spike | **`onto.Datum`** (domain data + relationships), **`onto.Unit`** (single-responsibility Service/Mapper/Controller/Handler inside a `Component`), **`onto.Signal`** (event/command/query/message) |
 | Quantified architectural laws (DRY, DI, layering) | Manual per-component `ael.Forbid` | **`onto.Rule`** (`for_each`, `requires`, `allows`/`forbids`, `must_route_through`, `exclusive`, `acyclic`, linked via `per = [ref.decision(...)]`) |
 | Reusable multi-stage info-flow patterns | Concrete `ael.Flow` | **`onto.Pipeline`** (template: Outbox, Inbox, Saga, CQRS, MVU) bound to a concrete `ael.Flow` via **`onto.BindPipeline(ref.flow(...))`** |
-| Template-driven code & AST bindings | Manual `impl.Bind` anchors | **`onto.Realization`** (`Slot` templates refining a `Component`'s `impl.Bind.owns` territory) |
+| Template-driven code & AST bindings | Manual `impl.Bind` anchors | **`onto.Realization`**, **`onto.NamingPolicy`**, **`onto.Layout`** (`#129` `Blueprint`: `slots`, `strict_tree`, `forbid_paths`, `companions`, `vocabulary`) + reusable **`onto.LayoutPattern`**s |
 
 ---
 
@@ -47,15 +47,16 @@ Setting a tiny, universally recognizable 6-value taxonomy for `TermKind` gives p
 2. **`kernel/attach.k`** — `Play` (attaches roles/patterns to real `ael.*` entities), `Datum`, `Unit`, `Signal`, `Relation` (links any `ael.Ref` or `OntoRef`), `Pattern`.
 3. **`kernel/rules.k`** — `Rule` (`for_each`, `requires`, `allows`/`forbids`, `must_route_through`, `exclusive`, `acyclic`, `per = [ref.decision(...)]`) backed by **7 universal code predicates** (`exists`, `imports`, `naming`, `annotations`, `implements`/`accepts`, `constructs`, `calls`).
 4. **`kernel/pipeline.k`** — `Pipeline` templates + `BindPipeline(ref.flow(...))` binding concrete `ael.Flow`s + `impl.symbol` verifiers.
-5. **`kernel/realization.k`** — `Realization` (`Slot` templates refining a real `ael.ComponentRef`'s code territory).
+5. **`kernel/realization.k`** — `NamingPolicy` (bridges `Term.avoid` to identifier/file stems), `Slot` (`path_template`, `exports`, `companions`, `vocabulary = "exact" | "compound" | "open"`), `Realization`, `Layout` (`#129` `Blueprint`: `strict_tree`, `forbid_paths`, `public_entrypoints`), and reusable `LayoutPattern`s.
 
-### Tier 2: 25 Composable Style Packs (`packs/`, package `arch_packs`)
-See [`INVENTORY.md`](./INVENTORY.md) for the complete catalog across 5 orthogonal axes:
+### Tier 2: 31 Composable Style & Layout Packs (`packs/`, package `arch_packs`)
+See [`INVENTORY.md`](./INVENTORY.md) for the complete catalog across 6 orthogonal axes:
 - `packs/structure/` (7): `layered_core`, `hexagonal`, `clean_onion`, `vertical_slice`, `functional_core`, `modular_monolith`, `microkernel`
 - `packs/data/` (5): `data_triad`, `ddd_tactical`, `active_record`, `cqrs`, `event_sourcing`
 - `packs/wiring/` (1): `di_boundaries`
 - `packs/flow/` (7): `transactional_outbox`, `idempotent_inbox`, `saga`, `pipes_and_filters`, `eip_messaging`, `anti_corruption_layer`, `strangler_fig`
 - `packs/client_runtime/` (5): `mvu_udf`, `mvvm`, `bff`, `ecs`, `actor_supervision`
+- `packs/layout/` (6): `anti_sprawl`, `package_by_layer`, `package_by_feature`, `modular_tree`, `hexagonal_tree`, `test_pairing` (`test_colocated` & `test_mirror`)
 
 ### Tier 3: Real AEL `0.3.0` + Path 1 End-to-End Proofs (`examples/`)
 Every example compiles as a complete AEL `0.3.0` workspace (`ael.Component`, `ael.Interface`, `ael.State`, `ael.Flow`, `ael.Decision`, `ael.Invariant`, `packs.security`) with our additive ontology layered on top:

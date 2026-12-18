@@ -150,3 +150,36 @@ onto.Datum("pedido") {
     avoid = ["carrito", "ticket_venta"]
     owner = ref.component("pedidos_nucleo")
 }
+
+# --- 5. Política de Nomenclatura y Organización de Directorios (en Español!) ---
+
+onto.NamingPolicy("es_hexagonal_naming") {
+    stack = "typescript"
+    title = "Política de Nomenclatura Hexagonal (ES)"
+    statement = "Deriva automáticamente raíces prohibidas desde Term.avoid (carrito, dao, modelo_orm) y evita carpetas genéricas."
+    derive_from_avoid = True
+    check_targets = ["filename", "dir", "type_decl"]
+    forbid_stems = ["Util", "Helper", "Varios"]
+}
+
+onto.Layout(ref.component("pedidos_nucleo")) {
+    naming_policy = "es_hexagonal_naming"
+    strict_tree = True
+    forbid_paths = ["**/utils/**", "**/helpers/**", "**/adaptadores/**"]
+    slots = [
+        onto.Slot {
+            id = "es_dominio_entidad"
+            archetypes = [onto.arch_ref("nucleo_dominio")]
+            path_template = "src/nucleo/dominio/{datum:kebab}.ts"
+            exports = ["{datum:pascal}"]
+            vocabulary = "exact"
+            companions = ["src/nucleo/dominio/{datum:kebab}.test.ts"]
+        }
+        onto.Slot {
+            id = "es_puertos"
+            archetypes = [onto.arch_ref("puerto_entrada"), onto.arch_ref("puerto_salida")]
+            path_template = "src/nucleo/puertos/{name:kebab}.ts"
+            vocabulary = "compound"
+        }
+    ]
+}

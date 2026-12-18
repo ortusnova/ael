@@ -15,6 +15,8 @@ import arch_packs.structure.vertical_slice as vs
 import arch_packs.data.cqrs as cqrs
 import arch_packs.flow.transactional_outbox as outbox
 import arch_packs.flow.idempotent_inbox as inbox
+import arch_packs.layout.package_by_feature as pbf
+import arch_packs.layout.test_pairing as test_pair
 
 # --- 1. Core AEL Components (One Component per Vertical Slice + Broker/Relay) ---
 
@@ -123,11 +125,51 @@ onto.Unit("order_history_projector") {
     roles = [onto.arch_ref("projector"), onto.arch_ref("inbox_consumer")]
 }
 
-# --- 4. Python Stack Realization ---
+# --- 4. Python Vertical-Slice Layout & Mirrored Test Pairing ---
+
+onto.NamingPolicy("py_vertical_slice_naming") {
+    stack = "python"
+    derive_from_avoid = True
+    check_targets = ["filename", "dir", "type_decl", "func_decl"]
+    forbid_stems = ["Util", "Helper", "Manager"]
+}
+
+onto.Layout(ref.component("slice_place_order")) {
+    follows = "package_by_feature"
+    naming_policy = "py_vertical_slice_naming"
+    strict_tree = True
+    forbid_paths = ["**/controllers/**", "**/services/**", "**/utils/**"]
+    slots = [
+        onto.Slot {
+            id = "py_slice_command"
+            archetypes = [onto.arch_ref("slice_request")]
+            path_template = "src/slices/place_order/command.py"
+            exports = ["PlaceOrderCommand"]
+            vocabulary = "compound"
+        }
+        onto.Slot {
+            id = "py_slice_validator"
+            archetypes = [onto.arch_ref("slice_validator")]
+            path_template = "src/slices/place_order/validator.py"
+            exports = ["PlaceOrderValidator"]
+            vocabulary = "compound"
+            companions = ["tests/slices/place_order/test_validator.py"]
+        }
+        onto.Slot {
+            id = "py_slice_handler"
+            archetypes = [onto.arch_ref("slice_handler")]
+            path_template = "src/slices/place_order/handler.py"
+            exports = ["PlaceOrderHandler"]
+            vocabulary = "compound"
+            companions = ["tests/slices/place_order/test_handler.py"]
+        }
+    ]
+}
 
 onto.Realization("py_vertical_slice_handler") {
     stack = "python"
     target_archetype = onto.arch_ref("slice_handler")
+    in_component = ref.component("slice_place_order")
     slot = onto.Slot {
         path_template = "src/slices/{name:snake}/handler.py"
         symbol_templates = ["{name:pascal}Handler"]

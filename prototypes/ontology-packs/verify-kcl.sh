@@ -70,15 +70,21 @@ import arch_packs.client_runtime.mvvm
 import arch_packs.client_runtime.bff
 import arch_packs.client_runtime.ecs
 import arch_packs.client_runtime.actor_supervision
+import arch_packs.layout.anti_sprawl
+import arch_packs.layout.package_by_layer
+import arch_packs.layout.package_by_feature
+import arch_packs.layout.modular_tree
+import arch_packs.layout.hexagonal_tree
+import arch_packs.layout.test_pairing
 
 ael.Component("verify_all_packs") {
     external = True
-    title = "Verify All 25 Packs"
-    statement = "Exercises KCL compilation of kernel/ and all 25 arch_packs modules against real AEL 0.3.0."
+    title = "Verify All 31 Packs"
+    statement = "Exercises KCL compilation of kernel/ and all 31 arch_packs modules across 6 axes against real AEL 0.3.0."
 }
 EOF
 )
-verify_workspace "all_25_packs" "$ALL_PACKS_K" ""
+verify_workspace "all_31_packs" "$ALL_PACKS_K" ""
 
 # 2. Compile each real AEL 0.3.0 + Path 1 example workspace end-to-end!
 verify_workspace "example_ao_layered_outbox" "$(cat "$ROOT/examples/ao_layered_outbox.k")" '"security"'

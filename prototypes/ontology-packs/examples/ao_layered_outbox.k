@@ -16,6 +16,9 @@ import arch_packs.structure.layered_core as lc
 import arch_packs.data.data_triad as triad
 import arch_packs.wiring.di_boundaries as di
 import arch_packs.flow.transactional_outbox as outbox
+import arch_packs.layout.anti_sprawl as hygiene
+import arch_packs.layout.package_by_layer as pbl
+import arch_packs.layout.test_pairing as test_pair
 
 # ============================================================================
 # 1. Existing AEL 0.3.0 Core Spec (100% Unchanged!)
@@ -296,8 +299,82 @@ onto.Unit("approve_story_cli") {
 }
 
 # ============================================================================
-# 4. Template-Driven Go Realizations Refining Core AEL `impl.Bind.owns`
+# 4. Layer 2: Naming Policy, Component Layouts (#129 Blueprints) & Go Realizations
 # ============================================================================
+
+onto.NamingPolicy("ao_go_naming") {
+    stack = "go"
+    title = "AO Control-Plane Canonical Naming Policy"
+    statement = "Auto-derives forbidden code stems from Term.avoid within each Term's scope and blocks generic dumping-ground names."
+    derive_from_avoid = True
+    check_targets = ["filename", "dir", "type_decl", "func_decl"]
+    allow_stems = ["HttpClient"]
+    forbid_stems = ["Util", "Helper", "Misc", "Common", "Manager"]
+    case_rules = {
+        filename = "snake_case"
+        type_decl = "PascalCase"
+    }
+}
+
+# Refines `impl.Bind.owns` of `api_http` with strict_tree, exact datum vocab, and colocated tests
+onto.Layout(ref.component("api_http")) {
+    follows = "package_by_layer"
+    naming_policy = "ao_go_naming"
+    strict_tree = True
+    forbid_paths = ["**/utils/**", "**/helpers/**", "**/misc/**", "**/common/**"]
+    public_entrypoints = ["control-plane/internal/api/http/routes.go"]
+    slots = [
+        onto.Slot {
+            id = "wire_resource_handler"
+            archetypes = [onto.arch_ref("frontend_controller"), onto.arch_ref("wire_format")]
+            path_template = "control-plane/internal/api/http/{datum:snake_plural}.go"
+            exports = ["{datum:pascal}DTO", "To{datum:pascal}DTO"]
+            vocabulary = "exact"
+            companions = ["control-plane/internal/api/http/{datum:snake_plural}_test.go"]
+        }
+        onto.Slot {
+            id = "http_infrastructure"
+            path_template = "control-plane/internal/api/http/{name:snake}.go"
+            vocabulary = "open"
+        }
+    ]
+}
+
+onto.Layout(ref.component("api_domain")) {
+    follows = "package_by_layer"
+    naming_policy = "ao_go_naming"
+    strict_tree = True
+    forbid_paths = ["**/utils/**", "**/helpers/**"]
+    slots = [
+        onto.Slot {
+            id = "domain_data_classes"
+            archetypes = [onto.arch_ref("data_class")]
+            path_template = "control-plane/internal/api/domain/{group:snake}.go"
+            exports = ["{datum:pascal}"]
+            vocabulary = "exact"
+            forbid_annotations = ["db:"]
+            forbid_imports = ["database/sql", "github.com/jackc/pgx/*", "net/http"]
+        }
+    ]
+}
+
+onto.Layout(ref.component("api_store")) {
+    follows = "package_by_layer"
+    naming_policy = "ao_go_naming"
+    strict_tree = True
+    forbid_paths = ["**/utils/**", "**/helpers/**"]
+    slots = [
+        onto.Slot {
+            id = "data_mapper_store"
+            archetypes = [onto.arch_ref("data_mapper"), onto.arch_ref("disk_format")]
+            path_template = "control-plane/internal/api/store/{group:snake}.go"
+            symbol_templates = ["Store::*{datum:pascal}*", "{datum:pascal}Repository"]
+            vocabulary = "compound"
+            companions = ["control-plane/internal/api/store/store_test.go"]
+            asset_globs = ["control-plane/internal/api/store/migrations/postgres/*.sql"]
+        }
+    ]
+}
 
 onto.Realization("go_ao_data_class") {
     stack = "go"

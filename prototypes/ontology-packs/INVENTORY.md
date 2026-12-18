@@ -1,6 +1,6 @@
 # Architectural Pattern Pack Inventory
 
-A researched catalog of **25 composable architectural packs** organized across **5 orthogonal axes**, all expressed in user-space KCL as a **100% additive Path 1 meta-layer directly atop AEL `0.3.0`** (`onto.Term`/`Archetype`, `onto.Play`/`Datum`/`Unit`/`Signal`, `onto.Rule`, `onto.Pipeline`/`BindPipeline`, `onto.Realization`).
+A researched catalog of **31 composable architectural & organizational packs** organized across **6 orthogonal axes**, all expressed in user-space KCL as a **100% additive Path 1 meta-layer directly atop AEL `0.3.0`** (`onto.Term`/`Archetype`, `onto.Play`/`Datum`/`Unit`/`Signal`, `onto.Rule`, `onto.Pipeline`/`BindPipeline`, `onto.NamingPolicy`/`Layout`/`LayoutPattern`/`Realization`).
 
 Real systems rarely use just one style — they **compose** packs from different axes (for example: `layered_core` + `data_triad` + `di_boundaries` + `transactional_outbox`, or `modular_monolith` + `hexagonal` + `ddd_tactical` + `idempotent_inbox`, or `vertical_slice` + `cqrs` + `transactional_outbox`).
 
@@ -73,6 +73,21 @@ Defines client-side presentation, reactive state loops, game/simulation data-ori
 | **Backend for Frontend (BFF)** | `packs/client_runtime/bff.k` | `bff_surface` (`container`), `downstream_api` (`contract`) | BFFs never import sibling BFFs and never bypass downstream APIs to access databases/mappers directly. | `imports` |
 | **Entity-Component-System (ECS)** | `packs/client_runtime/ecs.k` | `ecs_entity` (`concept`), `ecs_component` (`data`), `ecs_system` (`behavior`), `ecs_resource` (`data`), `ecs_event` (`signal`) | Components are pure data (forbid System imports); Systems never call sibling Systems directly (communicate only via Components or Events). | `imports`, `calls` |
 | **Actor Model & Supervision Trees** | `packs/client_runtime/actor_supervision.k` | `actor_unit` (`behavior`), `actor_message` (`signal`), `supervisor_node` (`container`) | Every Actor has a typed Message protocol and belongs to a Supervisor; Actors forbid direct method calls on sibling Actors (mailbox-only). | `exists`, `calls` |
+
+---
+
+## Axis 6: Directory Organization, Naming & Test-Pairing Layouts (`packs/layout/`)
+
+Orthogonal to architectural style packs: governs how files, folders, exports, companion tests, and forbidden dumping grounds are arranged inside `impl.Bind.owns` territories (from `ael#129` `Blueprint`/`Slot`/`Naming`).
+
+| Pack | File | Primitives Used | Core Organizational Laws Enforced | Code Predicates Used |
+|---|---|---|---|---|
+| **Anti-Sprawl Hygiene** | `packs/layout/anti_sprawl.k` | `NamingPolicy`, `LayoutPattern` | Zero-ceremony starter mixin: blocks `utils/`, `helpers/`, `misc/`, `common/` dumping grounds and auto-derives forbidden code stems from `Term.avoid`. | `naming`, `exists` |
+| **Package by Layer** | `packs/layout/package_by_layer.k` | `LayoutPattern`, `Slot` | Horizontal folders by archetype (`domain/`, `store/`, `services/`, `http/`); `strict_tree = True`; `vocabulary = "exact"` on domain data slots. | `exists`, `naming` |
+| **Package by Feature** | `packs/layout/package_by_feature.k` | `LayoutPattern`, `Slot` | Vertical folders per slice (`slices/{slice}/request,validator,handler`); forbids horizontal `controllers/` and `services/` catch-all dirs. | `exists`, `naming` |
+| **Modular Monolith Tree** | `packs/layout/modular_tree.k` | `LayoutPattern`, `Slot` | Top-level `modules/{module}/api.*` sole public entrypoint + private `internal/{layer}/...` subtrees. | `exists`, `imports`, `naming` |
+| **Hexagonal Directory Tree** | `packs/layout/hexagonal_tree.k` | `LayoutPattern`, `Slot` | Disk layout mirroring `structure.hexagonal`: `core/{domain,ports}/`, `adapters/{in,out}/`, `bootstrap/`. | `exists`, `naming` |
+| **Companion Test Pairing** | `packs/layout/test_pairing.k` | `LayoutPattern`, `Slot` | `test_colocated` (`{dir}/{name}_test.*` — Go/Rust/Vitest) and `test_mirror` (`tests/{rel_dir}/test_{name}.*` — Python/Java) companion checks. | `exists` |
 
 ---
 
