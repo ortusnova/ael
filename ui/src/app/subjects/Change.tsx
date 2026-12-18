@@ -14,6 +14,7 @@ import { carried, type ShellSearch, shellSearch } from '../../ael/search';
 import { CapsLabel } from '../../atoms';
 import { Choice } from '../../chrome/Choice';
 import { SWITCH } from '../../chrome/controls';
+import { OntologyDiffPanel } from '../../ontology/OntologyDiffPanel';
 import { ChangeEnvelope, StatusPlate } from '../../review';
 import { MarkdownView } from '../../review/MarkdownView';
 import { Document, DocumentRow, SubjectHeader, useSetSearch } from '../document';
@@ -101,6 +102,7 @@ function LiveChange({ ws, search }: { ws: string; search: ShellSearch }) {
               </p>
             ) : (
               <>
+                <OntologyDiffPanel ws={ws} base={base} head={search.head} />
                 <Tiers diff={data.report} />
                 <section
                   aria-label="Review"

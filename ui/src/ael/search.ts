@@ -55,7 +55,16 @@ const revision = z
   .refine((s) => !s.startsWith('-'));
 const flag = z.boolean().optional().catch(undefined);
 
-const BUILT_IN_VIEWS = new Set(['graph', 'overview', 'read', 'context', 'spec']);
+const BUILT_IN_VIEWS = new Set([
+  'graph',
+  'overview',
+  'read',
+  'context',
+  'spec',
+  'glossary',
+  'domain',
+  'patterns',
+]);
 const customViews = new Set<string>();
 
 /** Register custom perspective `?view=<id>` values accepted by `shellSearch`. */

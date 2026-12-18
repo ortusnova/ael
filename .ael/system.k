@@ -132,7 +132,13 @@ ael.Component("workbench") {
 }
 
 impl.Bind(ref.component("workbench")) {
-    owns = [impl.glob("ui/src/*.ts"), impl.glob("ui/src/*.tsx"), impl.glob("ui/src/app/**"), impl.glob("ui/src/chrome/**")]
+    owns = [
+        impl.glob("ui/src/*.ts"),
+        impl.glob("ui/src/*.tsx"),
+        impl.glob("ui/src/app/**"),
+        impl.glob("ui/src/chrome/**"),
+        impl.glob("ui/src/ontology/**"),
+    ]
 }
 
 ael.Component("workspace_data") {

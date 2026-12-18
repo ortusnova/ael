@@ -2,6 +2,7 @@
 // the code they own, then the boundary matrix. The system map below it carries the rules.
 import { Link } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
+import { useOntology } from '../ael/api';
 import type { Graph } from '../ael/graph';
 import { keyOf, LAYER_ORDER, type Layer, layerOf } from '../ael/keys';
 import type { CheckReport, MapComponent, MapReport } from '../ael/schema';
@@ -59,9 +60,53 @@ export function Overview({
         </div>
       )}
       <FacetLegend graph={graph} />
+      <OntologyStrip />
       {roots.length > 0 && <Group label="Root components">{stubs(roots)}</Group>}
       <BoundaryMatrix graph={graph} action={<GraphLink />} />
     </div>
+  );
+}
+
+/** Summary strip linking directly to the Path 1 Glossary, Domain, and Patterns perspectives. */
+function OntologyStrip() {
+  const { ws } = useScope();
+  const ontology = useOntology(ws);
+  if (ontology === undefined || !ontology.has_data) return null;
+
+  const activeRules = ontology.rules.filter(
+    (r) => r.pack === undefined || r.matched_entities.length > 0 || r.derived_edges.length > 0,
+  );
+
+  const items: { label: string; count: number; view: 'glossary' | 'domain' | 'patterns' }[] = [
+    { label: 'Glossary Terms', count: ontology.terms.length, view: 'glossary' },
+    { label: 'Domain Datums', count: ontology.datums.length, view: 'domain' },
+    { label: 'Units', count: ontology.units.length, view: 'domain' },
+    { label: 'Active Rules', count: activeRules.length, view: 'patterns' },
+    { label: 'Derived Edges', count: ontology.derived_edges.length, view: 'patterns' },
+    { label: 'Layouts', count: ontology.layouts.length, view: 'patterns' },
+  ];
+
+  return (
+    <section
+      aria-label="Ontology & Pattern Packs"
+      className="flex flex-col gap-2 border border-resting bg-panel p-3.5"
+    >
+      <CapsLabel>Ontology, Patterns & Layouts</CapsLabel>
+      <div className="flex flex-wrap gap-2">
+        {items.map((it) => (
+          <Link
+            key={it.label}
+            to="/w/$ws"
+            params={{ ws }}
+            search={(prev) => ({ ...carried(shellSearch.parse(prev)), view: it.view })}
+            className="inline-flex items-center gap-1.5 border border-resting bg-canvas px-2.5 py-1 text-xs hover:border-ink"
+          >
+            <span className="t-mono font-semibold text-ink tabular-nums">{it.count}</span>
+            <span className="text-secondary">{it.label}</span>
+          </Link>
+        ))}
+      </div>
+    </section>
   );
 }
 

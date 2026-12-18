@@ -13,6 +13,7 @@ import { CapsLabel, HazardSwatch, Stamp } from '../../atoms';
 import { StubRow } from '../../chrome/StubRow';
 import { TradeoffBeam } from '../../diagrams';
 import { EntitySheet, GroundingStrip } from '../../document';
+import { EntityOntologyPanel } from '../../ontology/EntityOntologyPanel';
 import { entitiesOf, orderDocument } from '../../reading/order';
 import { HistoryPanel, historyParts } from '../../review';
 import { Document, DocumentRow } from '../document';
@@ -81,6 +82,7 @@ function EntityPage({
                 </>
               }
             />
+            <EntityOntologyPanel ws={ws} entityKey={key} />
             <HistoryGroup ws={ws} detail={detail} />
           </div>
         }

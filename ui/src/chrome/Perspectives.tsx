@@ -5,7 +5,7 @@
 import { CodeIcon } from '@phosphor-icons/react';
 import { Link } from '@tanstack/react-router';
 import { type ReactNode, useLayoutEffect, useRef } from 'react';
-import { staticDemo } from '../ael/api';
+import { staticDemo, useOntology } from '../ael/api';
 import { carried, shellSearch } from '../ael/search';
 import { useScope } from '../atoms';
 import { atPerspective, useWorkbenchPerspectives } from '../Workbench';
@@ -37,6 +37,7 @@ export function Perspectives({
   findings?: number;
 }) {
   const { ws } = useScope();
+  const ontology = useOntology(ws);
   const extraPerspectives = useWorkbenchPerspectives();
   const keep = (prev: unknown) => carried(shellSearch.parse(prev));
   const row = useRef<HTMLDivElement>(null);
@@ -100,6 +101,45 @@ export function Perspectives({
             Overview
           </Link>
         ))}
+        {ontology?.has_data === true &&
+          item('Glossary', system('glossary'), (className) => (
+            <Link
+              activeOptions={EXACT}
+              to="/w/$ws"
+              params={{ ws }}
+              search={(prev) => ({ ...keep(prev), view: 'glossary' as const })}
+              aria-current={system('glossary') ? 'page' : undefined}
+              className={className}
+            >
+              Glossary
+            </Link>
+          ))}
+        {ontology?.has_data === true &&
+          item('Domain', system('domain'), (className) => (
+            <Link
+              activeOptions={EXACT}
+              to="/w/$ws"
+              params={{ ws }}
+              search={(prev) => ({ ...keep(prev), view: 'domain' as const })}
+              aria-current={system('domain') ? 'page' : undefined}
+              className={className}
+            >
+              Domain
+            </Link>
+          ))}
+        {ontology?.has_data === true &&
+          item('Patterns', system('patterns'), (className) => (
+            <Link
+              activeOptions={EXACT}
+              to="/w/$ws"
+              params={{ ws }}
+              search={(prev) => ({ ...keep(prev), view: 'patterns' as const })}
+              aria-current={system('patterns') ? 'page' : undefined}
+              className={className}
+            >
+              Patterns
+            </Link>
+          ))}
         {item('Document', system('read') || (onEntity && !context), (className) =>
           onEntity && context ? (
             <Link

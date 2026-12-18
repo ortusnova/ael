@@ -16,6 +16,8 @@ import {
   GraphReport,
   HistoryReport,
   MapReport,
+  OntologyDiffReport,
+  OntologyReport,
   RenderedContext,
   RenderedDiff,
   RepoScan,
@@ -202,6 +204,44 @@ export const mapQuery = (ws: string) =>
   queryOptions({
     queryKey: ['ael', ws, 'map'],
     queryFn: () => get(`${w(ws)}/map`, MapReport),
+  });
+
+export const ontologyQuery = (ws: string) =>
+  queryOptions({
+    queryKey: ['ael', ws, 'ontology'],
+    queryFn: async () => {
+      if (staticDemo)
+        return OntologyReport.parse({
+          has_data: false,
+          terms: [],
+          archetypes: [],
+          traits: [],
+          plays: [],
+          datums: [],
+          triad_matrix: [],
+          units: [],
+          signals: [],
+          patterns: [],
+          rules: [],
+          derived_edges: [],
+          archetype_matrix: [],
+          pipelines: [],
+          bound_pipelines: [],
+          naming_policies: [],
+          layouts: [],
+          layout_patterns: [],
+          realizations: [],
+        });
+      return get(`${w(ws)}/ontology`, OntologyReport);
+    },
+  });
+
+export const useOntology = (ws: string) => useQuery({ ...ontologyQuery(ws), retry: false }).data;
+
+export const ontologyDiffQuery = (ws: string, base?: string, head?: string) =>
+  queryOptions({
+    queryKey: ['ael', ws, 'ontology-diff', base ?? '', head ?? ''],
+    queryFn: () => get(`${w(ws)}/ontology-diff${query({ a: base, b: head })}`, OntologyDiffReport),
   });
 
 /** How a check runs: `ael check [--strict] [--base <rev>]`. */

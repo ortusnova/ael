@@ -7,6 +7,9 @@ import { mapQuery, scanQuery, useCheckReport, useGraph } from '../../ael/api';
 import type { ShellSearch } from '../../ael/search';
 import { Overview } from '../../chrome/Overview';
 import { SpecPane } from '../../chrome/SpecPane';
+import { DomainView } from '../../ontology/DomainView';
+import { GlossaryView } from '../../ontology/GlossaryView';
+import { PatternsView } from '../../ontology/PatternsView';
 import { MapView } from '../../review/MapView';
 import { RepoScanView } from '../../review/RepoScanView';
 import { findPerspective, useWorkbenchPerspectives } from '../../Workbench';
@@ -22,6 +25,27 @@ export function SystemSubject({ ws, search }: { ws: string; search: ShellSearch 
   if (search.view === 'read') return <Monograph ws={ws} search={search} />;
   if (search.view === 'graph') return <GraphView ws={ws} search={search} />;
   if (search.view === 'spec') return <SpecView ws={ws} search={search} />;
+  if (search.view === 'glossary') {
+    return (
+      <Suspense fallback={<DelayedReading />}>
+        <GlossaryView ws={ws} />
+      </Suspense>
+    );
+  }
+  if (search.view === 'domain') {
+    return (
+      <Suspense fallback={<DelayedReading />}>
+        <DomainView ws={ws} />
+      </Suspense>
+    );
+  }
+  if (search.view === 'patterns') {
+    return (
+      <Suspense fallback={<DelayedReading />}>
+        <PatternsView ws={ws} />
+      </Suspense>
+    );
+  }
   return (
     <Document label="System">
       <DocumentRow
