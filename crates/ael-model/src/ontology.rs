@@ -9,6 +9,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::entity::{EntityBody, EntityKind};
+use crate::SourceLoc;
 use crate::workspace::Workspace;
 
 // ============================================================================
@@ -553,6 +554,10 @@ pub struct OntologyModel {
     pub layouts: Vec<RawLayout>,
     pub layout_patterns: Vec<RawLayoutPattern>,
     pub realizations: Vec<RawRealization>,
+    /// Source file + 1-based line for ontology declarations keyed by canonical `<kind>.<id>`
+    /// (e.g. `datum.story`, `signal.approval_committed`, `unit.work_repo`, `rule.foo`).
+    #[serde(default)]
+    pub locs: BTreeMap<String, SourceLoc>,
 }
 
 impl OntologyModel {
@@ -947,6 +952,9 @@ pub struct OntologyReport {
     pub layouts: Vec<OntoLayoutDto>,
     pub layout_patterns: Vec<OntoLayoutPatternDto>,
     pub realizations: Vec<OntoRealizationDto>,
+    /// Source locations for ontology declarations keyed by canonical `<kind>.<id>`.
+    #[serde(default)]
+    pub locs: BTreeMap<String, SourceLoc>,
 }
 
 // ============================================================================
@@ -1893,6 +1901,7 @@ impl OntologyReport {
             layouts,
             layout_patterns,
             realizations,
+            locs: model.locs.clone(),
         }
     }
 }

@@ -7296,6 +7296,23 @@
           "verified_by"
         ],
         "type": "object"
+      },
+      "SourceLoc": {
+        "additionalProperties": false,
+        "description": "Source file and 1-based line location of an entity declaration or diagnostic.",
+        "properties": {
+          "file": {
+            "type": "string"
+          },
+          "line": {
+            "format": "uint64",
+            "maximum": 18446744073709551615,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": ["file", "line"],
+        "type": "object"
       }
     },
     "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -7346,6 +7363,14 @@
           "$ref": "#/$defs/OntoLayoutDto"
         },
         "type": "array"
+      },
+      "locs": {
+        "additionalProperties": {
+          "$ref": "#/$defs/SourceLoc"
+        },
+        "default": {},
+        "description": "Source locations for ontology declarations keyed by canonical `<kind>.<id>`.",
+        "type": "object"
       },
       "naming_policies": {
         "items": {
@@ -7433,7 +7458,8 @@
       "naming_policies",
       "layouts",
       "layout_patterns",
-      "realizations"
+      "realizations",
+      "locs"
     ],
     "title": "OntologyReport",
     "type": "object"

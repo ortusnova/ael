@@ -2006,6 +2006,7 @@ export const OntologyReport = z.strictObject({
   has_data: z.boolean(),
   layout_patterns: z.array(OntoLayoutPatternDto),
   layouts: z.array(OntoLayoutDto),
+  locs: safeRecord(SourceLoc),
   naming_policies: z.array(OntoNamingPolicyDto),
   patterns: z.array(OntoPatternDto),
   pipelines: z.array(OntoPipelineDto),

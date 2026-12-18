@@ -36,7 +36,7 @@ use serde_json::Value;
 use crate::KclError;
 use crate::cache::Snapshot;
 use crate::codegen::{KCL_EDITION, materialize_ontology, materialize_packs, prune_gen_dir};
-use crate::discovery::{DiscoveredEntity, SchemaHierarchy};
+use crate::discovery::{DiscoveredEntity, SchemaHierarchy, discover_ontology_locs};
 use crate::isolation::KCL_STDLIB_PACKAGES;
 use crate::layout::{
     KclManifest, ParsedBatch, ParsedModule, PreparedWorkspace, WorkspaceLayout, ensure_gen_dir,
@@ -402,6 +402,7 @@ impl WorkspaceLayout {
 
         let hierarchy = SchemaHierarchy::from_modules(&live_and_ext.modules);
         let discovered = hierarchy.discover_entities(&live_and_ext.modules, &mut diagnostics);
+        let onto_locs = discover_ontology_locs(&live_and_ext.modules);
         if diagnostics
             .iter()
             .any(|d| d.severity == Severity::Error && d.rule != Rule::SpecSchema)
@@ -452,7 +453,8 @@ impl WorkspaceLayout {
                 .collect()
         };
 
-        let declarations = bundle.decode(discovered)?;
+        let mut declarations = bundle.decode(discovered)?;
+        declarations.ontology.locs = onto_locs;
 
         // Pass 3: Evaluate active change files with `.gen/ael` in scope.
         let active_changes =
@@ -1011,6 +1013,7 @@ impl LiveEvalBundle {
                 "onto.Realization",
                 |r| r.id.clone(),
             )?,
+            locs: BTreeMap::new(),
         };
 
         Ok(CompiledDeclarations {
@@ -1220,6 +1223,9 @@ fn relativize_workspace_locs(ws: &mut Workspace, ael_dir: &Path) {
         if let Some(file) = chg.source_file.as_mut() {
             strip_repo_root_prefix(file, repo_root);
         }
+    }
+    for loc in ws.ontology.locs.values_mut() {
+        strip_repo_root_prefix(&mut loc.file, repo_root);
     }
 }
 

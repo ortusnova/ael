@@ -130,6 +130,87 @@ pub struct DiscoveredEntity {
     pub loc: SourceLoc,
 }
 
+/// Scan parsed KCL modules for additive `onto.*` declarations and return their repo source
+/// locations keyed by canonical `<kind>.<id>` (e.g. `datum.story`, `unit.work_repo`, `rule.foo`).
+#[must_use]
+pub fn discover_ontology_locs(modules: &[ParsedModule]) -> BTreeMap<String, SourceLoc> {
+    let mut locs = BTreeMap::new();
+    for parsed in modules {
+        for stmt in &parsed.module.body {
+            let schema_expr = match &stmt.node {
+                Stmt::Expr(expr_stmt) => expr_stmt.exprs.first().and_then(|e| match &e.node {
+                    Expr::Schema(s) => Some((s, e.line)),
+                    _ => None,
+                }),
+                Stmt::Assign(assign) => match &assign.value.node {
+                    Expr::Schema(s) => Some((s, assign.value.line)),
+                    _ => None,
+                },
+                Stmt::Unification(unif) => Some((&unif.value.node, unif.value.line)),
+                _ => None,
+            };
+            let Some((schema_expr, line)) = schema_expr else {
+                continue;
+            };
+            let raw_name = schema_expr.name.node.get_name();
+            let leaf = raw_name.rsplit('.').next().unwrap_or(&raw_name);
+            let Some(key) = extract_onto_key(leaf, schema_expr) else {
+                continue;
+            };
+            locs.entry(key).or_insert(SourceLoc {
+                file: parsed.path.clone(),
+                line,
+            });
+        }
+    }
+    locs
+}
+
+fn extract_onto_key(schema_leaf: &str, schema_expr: &SchemaExpr) -> Option<String> {
+    let kind = match schema_leaf {
+        "Term" => "term",
+        "Archetype" => "archetype",
+        "Trait" => "trait",
+        "Datum" => "datum",
+        "Unit" => "unit",
+        "Signal" => "signal",
+        "Pattern" => "pattern",
+        "Rule" => "rule",
+        "Pipeline" => "pipeline",
+        "NamingPolicy" => "naming_policy",
+        "LayoutPattern" => "layout_pattern",
+        "Realization" => "realization",
+        "Layout" => {
+            let comp = schema_expr.args.first().map(|a| &a.node)?;
+            let comp_id = extract_component_ref_id(comp)?;
+            return (!comp_id.is_empty()).then(|| format!("layout.{comp_id}"));
+        }
+        "BindPipeline" => {
+            let flow = schema_expr.args.first().map(|a| &a.node)?;
+            let flow_id = extract_component_ref_id(flow)?;
+            return (!flow_id.is_empty()).then(|| format!("bind_pipeline.{flow_id}"));
+        }
+        _ => return None,
+    };
+
+    if let Some(first_arg) = schema_expr.args.first()
+        && let Expr::StringLit(lit) = &first_arg.node
+        && !lit.value.is_empty()
+    {
+        return Some(format!("{kind}.{}", lit.value));
+    }
+    for kw in &schema_expr.kwargs {
+        if kw.node.arg.node.get_name() == "slug"
+            && let Some(val) = &kw.node.value
+            && let Expr::StringLit(lit) = &val.node
+            && !lit.value.is_empty()
+        {
+            return Some(format!("{kind}.{}", lit.value));
+        }
+    }
+    None
+}
+
 fn extract_entity_id(kind: EntityKind, schema_expr: &SchemaExpr) -> Option<String> {
     if matches!(
         kind,
