@@ -4,9 +4,10 @@
 // a time, whole (the System Map full-bleed, the document with its margin). Below 1024 the
 // Explorer is a drawer. The workspace scrolls on its own, never the window.
 
+export const PROJECTS_SIDEBAR = 224;
 export const SIDEMAP = 56;
 /** The Explorer: the width it opens at, and how far its edge drags. */
-export const EXPLORER = { min: 220, preferred: 280, max: 420 } as const;
+export const EXPLORER = { min: 200, preferred: 240, max: 400 } as const;
 /** The docked `.ael` spec pane: width range and default. */
 export const SPEC_PANE = { min: 320, preferred: 460, max: 760 } as const;
 export const MAIN_WIDTH = 704;

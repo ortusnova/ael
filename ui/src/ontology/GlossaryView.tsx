@@ -116,7 +116,7 @@ export function GlossaryView({ ws }: { ws: string }) {
             </div>
 
             {/* Glossary Cards */}
-            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3">
               {filtered.map((term) => (
                 <article
                   key={`${term.origin}:${term.id}`}
@@ -172,13 +172,13 @@ export function GlossaryView({ ws }: { ws: string }) {
             {ontology.naming_policies.length > 0 && (
               <section className="flex flex-col gap-3 border-resting border-t pt-5">
                 <CapsLabel>Naming Policies ({ontology.naming_policies.length})</CapsLabel>
-                <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                <div className="grid grid-cols-1 gap-3">
                   {ontology.naming_policies.map((np) => (
                     <div
                       key={np.id}
-                      className="flex flex-col gap-2 border border-resting bg-panel p-3.5"
+                      className="flex min-w-0 flex-col gap-2 border border-resting bg-panel p-3.5"
                     >
-                      <div className="flex items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="t-subtitle">{np.title ?? np.id}</span>
                         <span className="t-mono border border-resting bg-canvas px-1.5 py-0.5 text-xs">
                           {np.stack}

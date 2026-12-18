@@ -70,16 +70,16 @@ export function PatternsView({ ws }: { ws: string }) {
             {visiblePatterns.length > 0 && (
               <section className="flex flex-col gap-3">
                 <CapsLabel>Style Patterns ({visiblePatterns.length})</CapsLabel>
-                <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                <div className="grid grid-cols-1 gap-3">
                   {visiblePatterns.map((pat) => (
                     <article
                       key={pat.id}
-                      className="flex flex-col gap-2 border border-resting bg-panel p-3.5"
+                      className="flex min-w-0 flex-col gap-2 border border-resting bg-panel p-3.5"
                     >
-                      <div className="flex items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="t-subtitle">{pat.title}</span>
                         {pat.pack !== undefined && (
-                          <span className="t-mono border border-resting bg-canvas px-1.5 py-0.5 text-[11px] text-secondary">
+                          <span className="t-mono max-w-full truncate border border-resting bg-canvas px-1.5 py-0.5 text-[11px] text-secondary">
                             {pat.pack}
                           </span>
                         )}
@@ -429,13 +429,13 @@ export function PatternsView({ ws }: { ws: string }) {
                 <CapsLabel>
                   Reusable Organizational Layout Packs ({ontology.layout_patterns.length})
                 </CapsLabel>
-                <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                <div className="grid grid-cols-1 gap-3">
                   {ontology.layout_patterns.map((lp) => (
                     <article
                       key={lp.id}
-                      className="flex flex-col gap-1.5 border border-resting bg-panel p-3.5"
+                      className="flex min-w-0 flex-col gap-1.5 border border-resting bg-panel p-3.5"
                     >
-                      <div className="flex items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="t-subtitle">{lp.title}</span>
                         {lp.pack !== undefined && (
                           <span className="t-mono text-xs text-secondary">{lp.pack}</span>

@@ -9,9 +9,10 @@ pub(crate) mod client;
 pub(crate) mod protocol;
 pub(crate) mod router;
 
+use std::collections::BTreeMap;
 use std::fs;
 use std::net::SocketAddr;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::Stdio;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -111,12 +112,57 @@ where
     rt.block_on(fut)
 }
 
+/// Auto-discover bundled architectural pattern sample workspaces for HTTP `ael serve`.
+/// Looks in `AEL_SAMPLES_DIR`, `<root>/prototypes/ontology-packs/samples`, and the
+/// build-time repo `prototypes/ontology-packs/samples` so serving ANY target repo
+/// (e.g. `ael --root ~/dev/agentic-orchestration serve`) automatically includes all
+/// pattern samples beside `self`.
+fn discover_sample_workspaces(canonical_root: &Path) -> BTreeMap<String, PathBuf> {
+    let candidates = [
+        std::env::var_os("AEL_SAMPLES_DIR").map(PathBuf::from),
+        Some(canonical_root.join("prototypes/ontology-packs/samples")),
+        Some(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../prototypes/ontology-packs/samples")),
+    ];
+    let Some(samples_dir) = candidates
+        .into_iter()
+        .flatten()
+        .find_map(|p| p.canonicalize().ok().filter(|d| d.is_dir()))
+    else {
+        return BTreeMap::new();
+    };
+    let mut found = BTreeMap::new();
+    let Ok(entries) = std::fs::read_dir(&samples_dir) else {
+        return found;
+    };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if !path.is_dir() || !path.join(".ael").is_dir() {
+            continue;
+        }
+        let Some(name) = entry.file_name().to_str().map(str::to_owned) else {
+            continue;
+        };
+        if name == "self" || name.starts_with('.') {
+            continue;
+        }
+        if let Ok(canon) = path.canonicalize() {
+            found.insert(name, canon);
+        }
+    }
+    found
+}
+
 async fn run_daemon(cfg: DaemonRunConfig) -> Result<()> {
     let canonical_root = cfg
         .root
         .canonicalize()
         .with_context(|| format!("resolving root {}", cfg.root.display()))?;
-    let named_workspaces = resolve_named_workspaces(&cfg.workspaces)?;
+    let mut named_workspaces = resolve_named_workspaces(&cfg.workspaces)?;
+    if matches!(cfg.mode, ServerMode::Http { .. }) {
+        for (name, dir) in discover_sample_workspaces(&canonical_root) {
+            named_workspaces.entry(name).or_insert(dir);
+        }
+    }
     let (http_addr, ui_dir, api_only, expose) = match &cfg.mode {
         ServerMode::UdsOnly => (None, None, false, ExposeMode::Local),
         ServerMode::Http { addr, ui, expose } => {

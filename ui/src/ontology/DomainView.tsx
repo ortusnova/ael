@@ -85,13 +85,13 @@ export function DomainView({ ws }: { ws: string }) {
             {ontology.datums.length > 0 && (
               <section className="flex flex-col gap-3">
                 <CapsLabel>Domain Data Catalog ({ontology.datums.length})</CapsLabel>
-                <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                <div className="grid grid-cols-1 gap-3">
                   {ontology.datums.map((d) => (
                     <article
                       key={d.id}
-                      className="flex flex-col gap-2 border border-resting bg-panel p-3.5"
+                      className="flex min-w-0 flex-col gap-2 border border-resting bg-panel p-3.5"
                     >
-                      <div className="flex items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
                         <div>
                           <span className="t-subtitle">{d.title}</span>{' '}
                           <span className="t-mono text-xs text-secondary">{d.id}</span>
@@ -140,11 +140,11 @@ export function DomainView({ ws }: { ws: string }) {
                 <CapsLabel>
                   Single-Responsibility Behavioral Units ({ontology.units.length})
                 </CapsLabel>
-                <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                <div className="grid grid-cols-1 gap-3">
                   {ontology.units.map((u) => (
                     <article
                       key={u.id}
-                      className="flex flex-col gap-2 border border-resting bg-panel p-3.5"
+                      className="flex min-w-0 flex-col gap-2 border border-resting bg-panel p-3.5"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div>

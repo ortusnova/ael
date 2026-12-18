@@ -28,7 +28,6 @@ import {
   workspacesQuery,
 } from '../ael/api';
 import { keyOf } from '../ael/keys';
-import type { ShowEntityDetail } from '../ael/schema';
 import {
   atDocument,
   atMap,
@@ -45,17 +44,15 @@ import { CompileErrorsBanner } from '../chrome/CompileErrorsBanner';
 import { Explorer, type Place, type Subject } from '../chrome/Explorer';
 import { Jump } from '../chrome/Jump';
 import { PERSPECTIVES, Perspectives } from '../chrome/Perspectives';
+import { ProjectsSidebar } from '../chrome/ProjectsSidebar';
 import { Sheet } from '../chrome/Sheet';
-import { Sidemap } from '../chrome/Sidemap';
 import { SpecPane } from '../chrome/SpecPane';
 import { TopBar } from '../chrome/TopBar';
 import { SectionsProvider, sections } from '../document';
-import { itemId } from '../reading/DocItem';
-import { entitiesOf, orderDocument, type Section } from '../reading/order';
+import { entitiesOf, orderDocument } from '../reading/order';
 import { atPerspective, findPerspective, useWorkbenchPerspectives } from '../Workbench';
 import { ShellLayoutProvider } from './document';
-import { EXPLORER, MAIN_WIDTH, oneColumn, SIDEMAP, SPEC_PANE, shellLayout } from './frame';
-import { useEntitiesInView } from './inView';
+import { EXPLORER, MAIN_WIDTH, oneColumn, PROJECTS_SIDEBAR, SPEC_PANE, shellLayout } from './frame';
 import { useShellKeys } from './keyboard';
 import { MarksProvider, useMarkData } from './marks';
 import { workbenchSections } from './sections';
@@ -107,14 +104,6 @@ const readSpecWidth = (): number => {
   }
 };
 
-/** Sections flattened to their entity runs: the sidemap's rows and gaps. */
-function runsOf(sections: readonly Section[]): ShowEntityDetail[][] {
-  return sections.flatMap((s) => {
-    const own = [...(s.lead === undefined ? [] : [s.lead]), ...s.items];
-    return [...(own.length > 0 ? [own] : []), ...runsOf(s.sections)];
-  });
-}
-
 function useSubject(ws: string, search: ShellSearch, extraIds: ReadonlySet<string>): Subject {
   const params = useParams({ strict: false }) as { key?: string; _splat?: string };
   const pathname = useLocation({ select: (l) => l.pathname });
@@ -131,6 +120,9 @@ function useSubject(ws: string, search: ShellSearch, extraIds: ReadonlySet<strin
       search.view === 'read' ||
       search.view === 'graph' ||
       search.view === 'spec' ||
+      search.view === 'glossary' ||
+      search.view === 'domain' ||
+      search.view === 'patterns' ||
       (search.view !== undefined && extraIds.has(search.view))
         ? search.view
         : 'overview',
@@ -148,7 +140,6 @@ export function Shell({ ws, search }: { ws: string; search: ShellSearch }) {
   const order = search.order ?? 'layer';
   const ordered = useMemo(() => orderDocument(graph, order), [graph, order]);
   const sequence = useMemo(() => entitiesOf(ordered).map((d) => keyOf(d.entity.key)), [ordered]);
-  const runs = useMemo(() => runsOf(ordered), [ordered]);
   const [jump, setJump] = useState<{ open: false } | { open: true; query?: string }>({
     open: false,
   });
@@ -183,7 +174,6 @@ export function Shell({ ws, search }: { ws: string; search: ShellSearch }) {
   );
   // The workspace's column, which scrolls it. In state: what watches it follows it as it remounts.
   const [scroller, setScroller] = useState<HTMLDivElement | null>(null);
-  const inView = useEntitiesInView(scroller);
   const viewport = useViewportWidth();
   const layout = shellLayout({ viewport });
   const single = oneColumn(layout);
@@ -307,7 +297,6 @@ export function Shell({ ws, search }: { ws: string; search: ShellSearch }) {
   const findings = check?.diagnostics.length;
 
   const keep = (prev: unknown) => carried(shellSearch.parse(prev));
-  const here = inView.size > 0 ? inView : new Set(current === undefined ? [] : [current]);
   const marksSwitch = {
     on: marksOf(search),
     onToggle: (mark: Mark, on: boolean) =>
@@ -321,16 +310,20 @@ export function Shell({ ws, search }: { ws: string; search: ShellSearch }) {
       }),
   };
   const compact = layout.topBar === 'compact';
-  /** A sidemap row: in the document its passage scrolls into view; elsewhere, the document there. */
-  const onMap = (key: string, { scrub }: { scrub: boolean }) => {
-    const passage = documentView ? document.getElementById(itemId(key)) : null;
-    if (passage !== null) {
-      const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-      passage.scrollIntoView({ block: 'start', behavior: scrub || still ? 'instant' : 'smooth' });
-      return;
-    }
-    if (!scrub) show(key);
-  };
+  const switchWorkspace = useCallback(
+    (next: string) => {
+      if (next === ws) return;
+      void navigate({
+        to: '/w/$ws',
+        params: { ws: next },
+        search: (prev) => {
+          const { theme, marks: m, view } = shellSearch.parse(prev);
+          return { theme, marks: m, view: view === 'context' ? undefined : view };
+        },
+      });
+    },
+    [navigate, ws],
+  );
   const explorer = (inDrawer: boolean) => (
     <Explorer
       graph={graph}
@@ -402,16 +395,7 @@ export function Shell({ ws, search }: { ws: string; search: ShellSearch }) {
                 compact={compact}
                 marks={compact ? undefined : marksSwitch}
                 // Places and revisions name things in this workspace only.
-                onWorkspace={(next) =>
-                  void navigate({
-                    to: '/w/$ws',
-                    params: { ws: next },
-                    search: (prev) => {
-                      const { theme, marks } = shellSearch.parse(prev);
-                      return { theme, marks };
-                    },
-                  })
-                }
+                onWorkspace={switchWorkspace}
                 onJump={openJump}
                 onStatus={() => void navigate({ to: '/w/$ws/check', params: { ws }, search: keep })}
                 onRevision={() =>
@@ -442,7 +426,7 @@ export function Shell({ ws, search }: { ws: string; search: ShellSearch }) {
                 <Allotment
                   proportionalLayout={false}
                   onDragEnd={(sizes) => {
-                    const width = (sizes[0] ?? 0) - SIDEMAP;
+                    const width = (sizes[0] ?? 0) - PROJECTS_SIDEBAR;
                     if (width >= EXPLORER.min) {
                       try {
                         localStorage.setItem(EXPLORER_KEY, String(Math.round(width)));
@@ -457,18 +441,19 @@ export function Shell({ ws, search }: { ws: string; search: ShellSearch }) {
                   }}
                 >
                   <Allotment.Pane
-                    minSize={SIDEMAP + EXPLORER.min}
-                    maxSize={SIDEMAP + EXPLORER.max}
-                    preferredSize={SIDEMAP + explorerWidth}
+                    minSize={PROJECTS_SIDEBAR + EXPLORER.min}
+                    maxSize={PROJECTS_SIDEBAR + EXPLORER.max}
+                    preferredSize={PROJECTS_SIDEBAR + explorerWidth}
                   >
                     <div className="flex h-full bg-panel">
-                      <div className="flex h-full shrink-0 flex-col" style={{ width: SIDEMAP }}>
-                        <Sidemap
-                          groups={runs}
-                          here={here}
-                          marks={marks}
-                          width={SIDEMAP}
-                          onSelect={onMap}
+                      <div
+                        className="flex h-full shrink-0 flex-col"
+                        style={{ width: PROJECTS_SIDEBAR }}
+                      >
+                        <ProjectsSidebar
+                          active={ws}
+                          workspaces={workspaces}
+                          onSelect={switchWorkspace}
                         />
                       </div>
                       <nav
